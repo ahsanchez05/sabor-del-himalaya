@@ -3,6 +3,16 @@ const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
   routes: [
     { path: '/', name: 'home', component: () => import('@/views/HomeView.vue') },
+    {
+      path: '/carta/:categoryId',
+      name: 'category',
+      component: () => import('@/views/CategoryView.vue'),
+    },
+    {
+      path: '/platos/:productId',
+      name: 'product',
+      component: () => import('@/views/ProductDetailView.vue'),
+    },
     { path: '/registro', name: 'register', component: () => import('@/views/RegisterView.vue') },
     { path: '/login', name: 'login', component: () => import('@/views/LoginView.vue') },
     {
@@ -26,6 +36,8 @@ const router = createRouter({
 router.afterEach((to) => {
   const titles: Record<string, string> = {
     home: 'Inicio',
+    category: 'Categoría',
+    product: 'Detalle del plato',
     register: 'Crear cuenta',
     login: 'Iniciar sesión',
     activation: 'Activa tu cuenta',

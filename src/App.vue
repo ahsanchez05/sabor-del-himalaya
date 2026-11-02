@@ -18,8 +18,8 @@ async function signOut() {
     <header class="site-header">
       <RouterLink class="brand" to="/">SABOR DEL HIMALAYA</RouterLink>
       <nav aria-label="Navegación principal">
+        <RouterLink to="/">Carta</RouterLink>
         <template v-if="auth.signedIn"
-          ><RouterLink to="/">Inicio</RouterLink
           ><button class="nav-button" @click="signOut">Cerrar sesión</button></template
         >
         <template v-else

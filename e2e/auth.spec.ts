@@ -25,7 +25,8 @@ function authSession() {
 async function isolate(page: Page) {
   await page.route('http://127.0.0.1:54321/**', async (route) => {
     const path = new URL(route.request().url()).pathname
-    if (path.endsWith('/user')) await route.fulfill({ json: user })
+    if (path.endsWith('/categories')) await route.fulfill({ json: [] })
+    else if (path.endsWith('/user')) await route.fulfill({ json: user })
     else if (path.endsWith('/my_roles'))
       await route.fulfill({ json: { data: { roles: ['customer'] }, error: null } })
     else if (path.endsWith('/logout')) await route.fulfill({ status: 204 })
