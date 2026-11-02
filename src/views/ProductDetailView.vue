@@ -53,8 +53,12 @@ const { data, pending, error, refresh } = useVisibleQuery(
       <p class="product-description">{{ data.product.description }}</p>
       <p class="detail-price">{{ formatMoney(data.product.price_cents) }}</p>
       <form class="add-to-cart" @submit.prevent="add">
-        <QuantityInput v-model="quantity" :label="data.product.name" :disabled="!!error" />
-        <button type="submit" :disabled="!!error">Añadir al carrito</button>
+        <QuantityInput
+          v-model="quantity"
+          :label="data.product.name"
+          :disabled="!!error || cart.locked"
+        />
+        <button type="submit" :disabled="!!error || cart.locked">Añadir al carrito</button>
       </form>
       <p v-if="message" role="status">{{ message }}</p>
       <RouterLink v-if="message === 'Producto añadido al carrito.'" to="/carrito"

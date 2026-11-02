@@ -20,6 +20,18 @@ const router = createRouter({
       component: () => import('@/views/CartView.vue'),
       meta: { requiresCustomer: true },
     },
+    {
+      path: '/pedidos',
+      name: 'my-orders',
+      component: () => import('@/views/MyOrdersView.vue'),
+      meta: { requiresSession: true },
+    },
+    {
+      path: '/pedidos/:orderId',
+      name: 'order-detail',
+      component: () => import('@/views/OrderTrackingView.vue'),
+      meta: { requiresSession: true },
+    },
     { path: '/registro', name: 'register', component: () => import('@/views/RegisterView.vue') },
     { path: '/login', name: 'login', component: () => import('@/views/LoginView.vue') },
     {
@@ -41,15 +53,18 @@ const router = createRouter({
   scrollBehavior: () => ({ top: 0 }),
 })
 router.beforeEach(async (to) => {
-  if (!to.meta.requiresCustomer) return
+  if (!to.meta.requiresCustomer && !to.meta.requiresSession) return
   const auth = useAuthStore()
   await auth.initialize()
-  if (!auth.signedIn || !auth.roles.includes('customer')) return { name: 'login' }
+  if (!auth.signedIn || (to.meta.requiresCustomer && !auth.roles.includes('customer')))
+    return { name: 'login' }
 })
 router.afterEach((to) => {
   const titles: Record<string, string> = {
     home: 'Inicio',
     cart: 'Carrito',
+    'my-orders': 'Mis pedidos',
+    'order-detail': 'Seguimiento del pedido',
     category: 'Categoría',
     product: 'Detalle del plato',
     register: 'Crear cuenta',

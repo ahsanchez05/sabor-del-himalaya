@@ -95,6 +95,11 @@ nav a.router-link-exact-active {
   color: white;
   text-decoration: underline;
 }
+.cart-nav-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
 main {
   padding: 20px 38px 64px;
 }
@@ -503,4 +508,52 @@ input[aria-invalid='true'] {
   .cart-total {
     flex-wrap: wrap;
   }
+}
+
+.order-id {
+  overflow-wrap: anywhere;
+  color: var(--muted);
+}
+.order-status {
+  display: inline-block;
+  padding: 10px 18px;
+  border-radius: 30px;
+  background: #e8f0e6;
+  color: var(--green);
+  font-size: 1.2rem;
+  font-weight: 700;
+}
+.order-progress {
+  list-style: none;
+  margin: 30px 0 44px;
+  padding: 0 0 0 22px;
+}
+.order-progress li {
+  position: relative;
+  border-left: 4px solid #dce5d9;
+  padding: 0 0 30px 40px;
+}
+.order-progress li:last-child {
+  border-left-color: transparent;
+  padding-bottom: 0;
+}
+.order-progress li::before {
+  content: '';
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: #dce5d9;
+  position: absolute;
+  left: -15px;
+  top: 4px;
+}
+.order-progress li.reached::before {
+  background: var(--green);
+}
+.order-progress h2 {
+  margin: 0 0 12px;
+}
+.order-progress p {
+  color: var(--muted);
+  margin: 0;
 }

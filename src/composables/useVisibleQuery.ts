@@ -5,6 +5,10 @@ import { CatalogError } from '@/features/catalog/service'
 export function useVisibleQuery<T>(
   key: WatchSource<string>,
   load: (signal: AbortSignal) => Promise<T>,
+  options: {
+    enabled?: () => boolean
+    describeError?: (cause: unknown) => { message: string; clearData: boolean }
+  } = {},
 ) {
   const data = shallowRef<T>()
   const pending = ref(false)
@@ -15,7 +19,7 @@ export function useVisibleQuery<T>(
   let generation = 0
   let mounted = false
   async function refresh() {
-    if (pending.value || document.hidden) return
+    if (pending.value || document.hidden || options.enabled?.() === false) return
     const current = ++generation
     controller = new AbortController()
     const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(15000)])
@@ -28,12 +32,15 @@ export function useVisibleQuery<T>(
       notFound.value = false
     } catch (cause) {
       if (current !== generation) return
-      notFound.value = cause instanceof CatalogError && cause.code === 'NOT_FOUND'
+      const described = options.describeError?.(cause)
+      notFound.value =
+        described?.clearData ?? (cause instanceof CatalogError && cause.code === 'NOT_FOUND')
       if (notFound.value) data.value = undefined
       error.value =
-        cause instanceof CatalogError
+        described?.message ??
+        (cause instanceof CatalogError
           ? cause.message
-          : 'No se ha podido cargar la carta. Inténtalo de nuevo.'
+          : 'No se ha podido cargar la carta. Inténtalo de nuevo.')
     } finally {
       if (current === generation) pending.value = false
     }
@@ -45,15 +52,19 @@ export function useVisibleQuery<T>(
       timer = setInterval(() => void refresh(), 5000)
     }
   }
-  watch(key, () => {
-    ++generation
-    controller?.abort()
-    data.value = undefined
-    error.value = ''
-    notFound.value = false
-    pending.value = false
-    if (mounted) void refresh()
-  })
+  watch(
+    key,
+    () => {
+      ++generation
+      controller?.abort()
+      data.value = undefined
+      error.value = ''
+      notFound.value = false
+      pending.value = false
+      if (mounted) void refresh()
+    },
+    { flush: 'sync' },
+  )
   const focus = () => {
     void refresh()
   }

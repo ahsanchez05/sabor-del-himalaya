@@ -1,9 +1,16 @@
 <script setup lang="ts">
+import { useRouter } from 'vue-router'
 import { onMounted, onUnmounted, ref, watch } from 'vue'
 import { useCartStore } from '@/stores/cart'
 import { formatMoney } from '@/features/catalog/service'
 import QuantityInput from '@/components/QuantityInput.vue'
 const cart = useCartStore()
+const router = useRouter()
+let active = true
+async function confirm() {
+  const id = await cart.confirm()
+  if (id && active) await router.push(`/pedidos/${id}`)
+}
 const fieldError = ref('')
 let timer: ReturnType<typeof setInterval> | undefined
 function refresh() {
@@ -38,6 +45,7 @@ onMounted(() => {
   window.addEventListener('focus', refresh)
 })
 onUnmounted(() => {
+  active = false
   clearInterval(timer)
   cart.cancelRefresh()
   document.removeEventListener('visibilitychange', visibility)
@@ -52,7 +60,11 @@ onUnmounted(() => {
     <RouterLink class="button" to="/login">Iniciar sesión</RouterLink></template
   >
   <template v-else-if="!cart.items.length"
-    ><p role="status">Tu carrito está vacío.</p>
+    ><p v-if="cart.completedOrderId" role="status">Pedido confirmado.</p>
+    <RouterLink v-if="cart.completedOrderId" :to="`/pedidos/${cart.completedOrderId}`"
+      >Ver seguimiento</RouterLink
+    >
+    <p v-else role="status">Tu carrito está vacío.</p>
     <RouterLink class="button" to="/">Explorar la carta</RouterLink></template
   >
   <template v-else>
@@ -78,6 +90,7 @@ onUnmounted(() => {
         </div>
         <QuantityInput
           :model-value="item.quantity"
+          :disabled="cart.locked"
           :label="item.name"
           @update:model-value="change(item.product_id, $event)"
         />
@@ -88,6 +101,7 @@ onUnmounted(() => {
         }}</span>
         <button
           class="remove-button"
+          :disabled="cart.locked"
           :aria-label="`Quitar ${item.name}`"
           @click="cart.remove(item.product_id)"
         >
@@ -95,6 +109,10 @@ onUnmounted(() => {
         </button>
       </li>
     </ul>
+    <p v-if="cart.locked" role="status">
+      Hay una confirmación pendiente de resolver. Conservamos su petición para poder reintentar. Si
+      recargas o cierras sesión, consulta Mis pedidos antes de volver a comprar.
+    </p>
     <p v-if="cart.pending" role="status">Actualizando presupuesto…</p>
     <p v-if="cart.error" class="form-error" role="alert">{{ cart.error }}</p>
     <p v-if="cart.notice" role="status">{{ cart.notice }}</p>
@@ -114,9 +132,22 @@ onUnmounted(() => {
     </p>
     <div class="cart-actions">
       <RouterLink to="/">Seguir viendo la carta</RouterLink
-      ><button :disabled="cart.pending" @click="refresh">
+      ><button :disabled="cart.pending || cart.locked" @click="refresh">
         {{ cart.error ? 'Reintentar presupuesto' : 'Actualizar presupuesto' }}
       </button>
+      <button
+        :disabled="cart.confirming || cart.pending || (!cart.locked && !cart.quote)"
+        @click="confirm"
+      >
+        {{
+          cart.confirming
+            ? 'Confirmando…'
+            : cart.locked
+              ? 'Reintentar confirmación'
+              : 'Confirmar pedido'
+        }}
+      </button>
+      <RouterLink to="/pedidos">Mis pedidos</RouterLink>
     </div>
   </template>
 </template>

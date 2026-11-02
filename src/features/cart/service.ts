@@ -39,7 +39,11 @@ export async function quoteOrder(items: ItemInput[], signal: AbortSignal): Promi
     throw new CartError(
       messages[data.error.code] ?? 'No se ha podido obtener el presupuesto. Inténtalo de nuevo.',
     )
-  const quote = data?.data as Omit<Quote, 'server_now'> | undefined
+  return parseQuote(data?.data, data?.server_now, items)
+}
+
+export function parseQuote(value: unknown, serverNow: unknown, items: readonly ItemInput[]): Quote {
+  const quote = value as Omit<Quote, 'server_now'> | undefined
   if (
     !quote ||
     !Array.isArray(quote.lines) ||
@@ -50,8 +54,8 @@ export async function quoteOrder(items: ItemInput[], signal: AbortSignal): Promi
     typeof quote.delivery_address_snapshot !== 'string' ||
     typeof quote.quote_fingerprint !== 'string' ||
     !/^[a-f0-9]{64}$/.test(quote.quote_fingerprint) ||
-    typeof data.server_now !== 'string' ||
-    !Number.isFinite(Date.parse(data.server_now))
+    typeof serverNow !== 'string' ||
+    !Number.isFinite(Date.parse(serverNow))
   ) {
     throw new CartError('No se ha podido comprobar el presupuesto. Inténtalo de nuevo.')
   }
@@ -80,5 +84,5 @@ export async function quoteOrder(items: ItemInput[], signal: AbortSignal): Promi
   }
   if (ids.size !== selection.size || total !== quote.total_cents)
     throw new CartError('No se ha podido comprobar el presupuesto. Inténtalo de nuevo.')
-  return { ...quote, server_now: data.server_now }
+  return { ...quote, server_now: serverNow as string }
 }

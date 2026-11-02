@@ -18,6 +18,6 @@ de presupuesto se anuncian para revisión. No hay menús ni recargos.
 Pruebas: `src/stores/__tests__/cart.spec.ts` (límites, aislamiento y carreras),
 `src/features/cart/__tests__/service.spec.ts` (sobre RPC e integridad de respuesta)
 y `e2e/cart.spec.ts` (interfaz con API simulada, 390/1440 px).
-La creación idempotente del pedido y su seguimiento se implementan en el siguiente
-incremento; este bloque no ejecuta `confirm_order` ni declara DoD global de US-16.
+La confirmación idempotente y el seguimiento se describen en
+[US-16/19](../orders/README.md). No se declara aceptación global de US-16.
 US-15 mantiene pendiente la combinación con menús de C2.
