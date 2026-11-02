@@ -1,0 +1,158 @@
+<script setup lang="ts">
+import { computed, nextTick, onMounted, onUnmounted, reactive, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
+import { useAuthStore } from '@/stores/auth'
+import { createProductEditor } from '@/features/catalog/product-editor'
+import { formatMoney } from '@/features/catalog/service'
+import FormField from '@/components/FormField.vue'
+const auth = useAuthStore(),
+  route = useRoute(),
+  router = useRouter()
+const allowed = computed(() => auth.signedIn && auth.roles.includes('owner'))
+const id = () => (typeof route.params.productId === 'string' ? route.params.productId : undefined)
+const editor = reactive(
+  createProductEditor(id, () => (allowed.value ? auth.session?.user.id : undefined)),
+)
+const creating = computed(() => !id())
+let active = true
+watch(
+  () => `${id()}:${auth.session?.user.id}:${allowed.value}`,
+  () => {
+    editor.reset()
+    if (allowed.value) void editor.load()
+  },
+  { flush: 'sync' },
+)
+async function save() {
+  const product = await editor.save()
+  if (product && active) await router.push('/restaurante/carta')
+  else if (Object.keys(editor.fields).length) {
+    await nextTick()
+    document.getElementById(Object.keys(editor.fields)[0]!)?.focus()
+  }
+}
+let timer: ReturnType<typeof setInterval> | undefined
+function refresh() {
+  if (!document.hidden && allowed.value) void editor.load()
+}
+function visibility() {
+  clearInterval(timer)
+  if (!document.hidden) {
+    refresh()
+    timer = setInterval(refresh, 5000)
+  }
+}
+onMounted(() => {
+  visibility()
+  document.addEventListener('visibilitychange', visibility)
+  window.addEventListener('focus', refresh)
+})
+onUnmounted(() => {
+  active = false
+  editor.dispose()
+  clearInterval(timer)
+  document.removeEventListener('visibilitychange', visibility)
+  window.removeEventListener('focus', refresh)
+})
+</script>
+<template>
+  <h1>{{ creating ? 'Alta de producto' : 'Edición de producto' }}</h1>
+  <p class="subtitle">Los cambios se reflejan en la carta pública</p>
+  <p class="breadcrumb">
+    <RouterLink to="/restaurante/carta">Volver a gestión de carta</RouterLink>
+  </p>
+  <p v-if="editor.loading && !editor.loaded" role="status">Cargando formulario…</p>
+  <div v-if="editor.readError" class="form-error" role="alert">
+    <p>{{ editor.readError }}</p>
+    <button :disabled="editor.loading || editor.busy" @click="editor.load">Reintentar</button>
+  </div>
+  <template v-if="allowed && editor.loaded">
+    <p v-if="editor.error" class="form-error" role="alert">{{ editor.error }}</p>
+    <p v-if="editor.notice" role="status">{{ editor.notice }}</p>
+    <section v-if="editor.reviewRequired && editor.current" class="change-review">
+      <h2>Estado actual del producto</h2>
+      <p>{{ editor.current.description }}</p>
+      <p>
+        {{ formatMoney(editor.current.price_cents) }} ·
+        {{ editor.current.is_active ? 'En carta' : 'Retirado' }}
+      </p>
+      <button
+        :disabled="editor.busy || editor.loading || !!editor.readError"
+        @click="editor.review"
+      >
+        Revisar propuesta con la versión actual
+      </button>
+    </section>
+    <p v-if="editor.uncertain" role="status">
+      El alta puede haberse guardado. Consulta la gestión de carta antes de volver a crear el
+      producto.
+    </p>
+    <form class="product-form" novalidate :aria-busy="editor.busy" @submit.prevent="save">
+      <FormField id="name" label="Nombre" :error="editor.fields.name"
+        ><input
+          id="name"
+          v-model="editor.input.name"
+          :readonly="!creating || editor.busy || editor.uncertain"
+          required
+          :aria-invalid="!!editor.fields.name"
+          :aria-describedby="editor.fields.name ? 'name-error' : undefined"
+          placeholder="Nombre del producto"
+      /></FormField>
+      <FormField id="category_id" label="Categoría" :error="editor.fields.category_id"
+        ><select
+          id="category_id"
+          v-model="editor.input.category_id"
+          :disabled="!creating || editor.busy || editor.uncertain"
+          required
+          :aria-invalid="!!editor.fields.category_id"
+          :aria-describedby="editor.fields.category_id ? 'category_id-error' : undefined"
+        >
+          <option value="">Selecciona una categoría</option>
+          <option v-for="category in editor.categories" :key="category.id" :value="category.id">
+            {{ category.name }}
+          </option>
+        </select></FormField
+      >
+      <FormField id="price" label="Precio (€)" :error="editor.fields.price"
+        ><input
+          id="price"
+          v-model="editor.input.price"
+          inputmode="decimal"
+          :readonly="editor.busy || editor.uncertain"
+          required
+          :aria-invalid="!!editor.fields.price"
+          :aria-describedby="editor.fields.price ? 'price-error' : undefined"
+          placeholder="0,00"
+      /></FormField>
+      <FormField id="status" label="Estado"
+        ><input
+          id="status"
+          :value="editor.current?.is_active === false ? 'Retirado' : 'En carta'"
+          readonly
+      /></FormField>
+      <FormField
+        id="description"
+        class="full-width"
+        label="Descripción"
+        :error="editor.fields.description"
+      >
+        <textarea
+          id="description"
+          v-model="editor.input.description"
+          rows="4"
+          :readonly="editor.busy || editor.uncertain"
+          required
+          :aria-invalid="!!editor.fields.description"
+          :aria-describedby="editor.fields.description ? 'description-error' : undefined"
+          placeholder="Breve descripción"
+        />
+      </FormField>
+      <div class="full-width admin-form-actions">
+        <button type="submit" :disabled="!editor.canSave">
+          {{ editor.busy ? 'Guardando…' : creating ? 'Crear producto' : 'Guardar cambios' }}
+        </button>
+      </div>
+    </form>
+  </template>
+  <p v-else-if="!allowed">No tienes permiso para gestionar la carta.</p>
+</template>

@@ -630,3 +630,48 @@ dialog::backdrop {
     padding: 16px;
   }
 }
+
+.admin-toolbar {
+  display: flex;
+  justify-content: flex-end;
+  margin: 24px 0;
+}
+.admin-product {
+  background: #f5f8f3;
+  align-items: center;
+}
+.admin-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 20px;
+}
+.admin-actions a {
+  font-weight: 700;
+}
+.product-form {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 28px 48px;
+}
+.product-form textarea {
+  width: 100%;
+  padding: 16px;
+  font: inherit;
+  color: inherit;
+  border: 2px solid var(--border);
+  border-radius: 12px;
+  resize: vertical;
+}
+.admin-form-actions {
+  display: flex;
+  justify-content: flex-end;
+}
+@media (max-width: 767px) {
+  .product-form {
+    grid-template-columns: 1fr;
+  }
+  .admin-product {
+    align-items: stretch;
+  }
+}

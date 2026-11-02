@@ -38,6 +38,29 @@ const router = createRouter({
       component: () => import('@/views/OrderTrackingView.vue'),
       meta: { requiresSession: true },
     },
+    {
+      path: '/restaurante/carta',
+      name: 'catalog-admin',
+      component: () => import('@/views/CatalogAdminView.vue'),
+      meta: { requiresOwner: true },
+    },
+    {
+      path: '/restaurante/carta/nuevo',
+      name: 'product-new',
+      component: () => import('@/views/ProductFormView.vue'),
+      meta: { requiresOwner: true },
+    },
+    {
+      path: '/restaurante/carta/:productId/editar',
+      name: 'product-edit',
+      component: () => import('@/views/ProductFormView.vue'),
+      meta: { requiresOwner: true },
+    },
+    {
+      path: '/sin-permiso',
+      name: 'forbidden',
+      component: () => import('@/views/ForbiddenView.vue'),
+    },
     { path: '/registro', name: 'register', component: () => import('@/views/RegisterView.vue') },
     { path: '/login', name: 'login', component: () => import('@/views/LoginView.vue') },
     {
@@ -59,15 +82,20 @@ const router = createRouter({
   scrollBehavior: () => ({ top: 0 }),
 })
 router.beforeEach(async (to) => {
-  if (!to.meta.requiresCustomer && !to.meta.requiresSession) return
+  if (!to.meta.requiresCustomer && !to.meta.requiresSession && !to.meta.requiresOwner) return
   const auth = useAuthStore()
   await auth.initialize()
   if (!auth.signedIn || (to.meta.requiresCustomer && !auth.roles.includes('customer')))
     return { name: 'login' }
+  if (to.meta.requiresOwner && !auth.roles.includes('owner')) return { name: 'forbidden' }
 })
 router.afterEach((to) => {
   const titles: Record<string, string> = {
     home: 'Inicio',
+    'catalog-admin': 'Gestión de carta',
+    'product-new': 'Alta de producto',
+    'product-edit': 'Edición de producto',
+    forbidden: 'Acceso no permitido',
     cart: 'Carrito',
     'my-orders': 'Mis pedidos',
     'order-detail': 'Seguimiento del pedido',
