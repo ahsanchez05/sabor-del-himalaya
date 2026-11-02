@@ -26,4 +26,4 @@ Pruebas: src/stores/**tests**/cart.spec.ts (concurrencia, reintentos e identidad
 service.spec.ts (sobre RPC/respuestas), e2e/orders.spec.ts (API simulada a 390/1440).
 No equivalen a aceptación ni a probar nuevamente transacciones reales de BD.
 La edición/cancelación se describe en [US-17](US-17.md). La operación del
-restaurante US-18 sigue pendiente para otro incremento.
+restaurante se describe en [US-18](../restaurant/README.md).

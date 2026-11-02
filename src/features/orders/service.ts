@@ -68,7 +68,7 @@ export class OrderError extends Error {
     )
   }
 }
-function validSummary(value: unknown): value is OrderSummary {
+export function validSummary(value: unknown): value is OrderSummary {
   const row = value as OrderSummary | null
   return (
     !!row &&

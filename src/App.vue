@@ -34,6 +34,11 @@ async function signOut() {
       <RouterLink class="brand" to="/">SABOR DEL HIMALAYA</RouterLink>
       <nav aria-label="Navegación principal">
         <RouterLink to="/">Carta</RouterLink>
+        <RouterLink
+          v-if="auth.signedIn && auth.roles.some((role) => role === 'owner' || role === 'operator')"
+          to="/restaurante/pedidos"
+          >Pedidos restaurante</RouterLink
+        >
         <RouterLink v-if="auth.signedIn && auth.roles.includes('owner')" to="/restaurante/carta"
           >Gestión carta</RouterLink
         >

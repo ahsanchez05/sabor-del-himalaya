@@ -39,6 +39,12 @@ const router = createRouter({
       meta: { requiresSession: true },
     },
     {
+      path: '/restaurante/pedidos',
+      name: 'restaurant-orders',
+      component: () => import('@/views/RestaurantOrdersView.vue'),
+      meta: { requiresStaff: true },
+    },
+    {
       path: '/restaurante/carta',
       name: 'catalog-admin',
       component: () => import('@/views/CatalogAdminView.vue'),
@@ -82,17 +88,26 @@ const router = createRouter({
   scrollBehavior: () => ({ top: 0 }),
 })
 router.beforeEach(async (to) => {
-  if (!to.meta.requiresCustomer && !to.meta.requiresSession && !to.meta.requiresOwner) return
+  if (
+    !to.meta.requiresCustomer &&
+    !to.meta.requiresSession &&
+    !to.meta.requiresOwner &&
+    !to.meta.requiresStaff
+  )
+    return
   const auth = useAuthStore()
   await auth.initialize()
   if (!auth.signedIn || (to.meta.requiresCustomer && !auth.roles.includes('customer')))
     return { name: 'login' }
   if (to.meta.requiresOwner && !auth.roles.includes('owner')) return { name: 'forbidden' }
+  if (to.meta.requiresStaff && !auth.roles.some((role) => role === 'owner' || role === 'operator'))
+    return { name: 'forbidden' }
 })
 router.afterEach((to) => {
   const titles: Record<string, string> = {
     home: 'Inicio',
     'catalog-admin': 'Gestión de carta',
+    'restaurant-orders': 'Pedidos del restaurante',
     'product-new': 'Alta de producto',
     'product-edit': 'Edición de producto',
     forbidden: 'Acceso no permitido',

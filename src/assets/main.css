@@ -675,3 +675,42 @@ dialog::backdrop {
     align-items: stretch;
   }
 }
+
+.restaurant-filter {
+  display: grid;
+  gap: 8px;
+  max-width: 320px;
+  margin: 24px 0;
+}
+.restaurant-order {
+  background: #f5f8f3;
+  align-items: center;
+}
+.restaurant-order .order-status {
+  margin: 0;
+}
+.detail-link {
+  padding: 8px 0;
+  background: transparent;
+  color: var(--green);
+  text-decoration: underline;
+}
+.detail-link:hover {
+  background: transparent;
+}
+.restaurant-detail {
+  margin-top: 36px;
+  padding-top: 24px;
+  border-top: 3px solid var(--border);
+}
+.restaurant-detail h3 {
+  margin: 0 0 12px;
+}
+.preparation-notice {
+  border-left: 4px solid #a16618;
+  padding: 16px;
+  background: #fcf5e9;
+}
+.restaurant-detail .product-row h3 {
+  overflow-wrap: anywhere;
+}
