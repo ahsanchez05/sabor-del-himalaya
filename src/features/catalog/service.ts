@@ -14,6 +14,7 @@ export interface Product {
   price_cents: number
   is_active: boolean
   version: number
+  image_path?: string | null
 }
 export class CatalogError extends Error {
   constructor(readonly code: 'NOT_FOUND' | 'UNAVAILABLE') {
@@ -24,7 +25,7 @@ export class CatalogError extends Error {
     )
   }
 }
-const fields = 'id,category_id,name,description,price_cents,is_active,version'
+const fields = 'id,category_id,name,description,price_cents,is_active,version,image_path'
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
 // US-10: el filtro explícito evita categorías sin activos incluso para owner.

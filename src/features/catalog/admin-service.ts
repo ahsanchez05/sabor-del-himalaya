@@ -5,6 +5,7 @@ export interface ProductInput {
   category_id: string
   description: string
   price: string
+  image_path?: string | null
 }
 export type ProductErrors = Partial<Record<keyof ProductInput, string>>
 export const fieldMessages: Required<ProductErrors> = {
@@ -12,6 +13,7 @@ export const fieldMessages: Required<ProductErrors> = {
   category_id: 'Selecciona una categoría válida.',
   description: 'Introduce una descripción de entre 1 y 500 caracteres.',
   price: 'Introduce un precio entre 0,01 y 10000,00 €, con un máximo de dos decimales.',
+  image_path: 'La foto no está disponible. Vuelve a seleccionarla antes de guardar.',
 }
 export function parsePrice(value: string): number | undefined {
   const normalized = value.trim()
@@ -69,7 +71,7 @@ export function describeAdminError(cause: unknown) {
   }
 }
 const uuid = /^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i
-const columns = 'id,category_id,name,description,price_cents,is_active,version'
+const columns = 'id,category_id,name,description,price_cents,is_active,version,image_path'
 function product(value: unknown): Product {
   const row = value as Product
   if (
@@ -151,7 +153,13 @@ async function mutation(name: string, args: Record<string, unknown>): Promise<Pr
   if (error) throw readError(status)
   if (data?.error) {
     const errors: ProductErrors = {}
-    for (const field of ['name', 'category_id', 'description', 'price_cents'] as const) {
+    for (const field of [
+      'name',
+      'category_id',
+      'description',
+      'price_cents',
+      'image_path',
+    ] as const) {
       if (data.error.field_errors?.[field]) {
         const key = field === 'price_cents' ? 'price' : field
         errors[key] = fieldMessages[key]
@@ -162,19 +170,21 @@ async function mutation(name: string, args: Record<string, unknown>): Promise<Pr
   return product(data?.data)
 }
 export function createProduct(input: ProductInput) {
-  return mutation('create_product', {
+  return mutation(input.image_path === undefined ? 'create_product' : 'create_product_with_image', {
     name: input.name.trim(),
     category_id: input.category_id,
     description: input.description.trim(),
     price_cents: parsePrice(input.price),
+    ...(input.image_path === undefined ? {} : { image_path: input.image_path }),
   })
 }
 export function updateProduct(id: string, version: number, input: ProductInput) {
-  return mutation('update_product', {
+  return mutation(input.image_path === undefined ? 'update_product' : 'update_product_with_image', {
     product_id: id,
     expected_version: version,
     description: input.description.trim(),
     price_cents: parsePrice(input.price),
+    ...(input.image_path === undefined ? {} : { image_path: input.image_path }),
   })
 }
 export function retireProduct(id: string, version: number) {

@@ -1,10 +1,12 @@
 <script setup lang="ts">
-import { computed, nextTick, onMounted, onUnmounted, reactive, watch } from 'vue'
+import { computed, nextTick, onMounted, onUnmounted, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
 import { createProductEditor } from '@/features/catalog/product-editor'
 import { formatMoney } from '@/features/catalog/service'
 import FormField from '@/components/FormField.vue'
+import ProductPhoto from '@/components/ProductPhoto.vue'
+import { productImageUrl } from '@/features/catalog/photos'
 const auth = useAuthStore(),
   route = useRoute(),
   router = useRouter()
@@ -14,16 +16,49 @@ const editor = reactive(
   createProductEditor(id, () => (allowed.value ? auth.session?.user.id : undefined)),
 )
 const creating = computed(() => !id())
+const photoError = ref('')
+const localPreview = ref<string>()
+function clearPreview() {
+  if (localPreview.value) URL.revokeObjectURL(localPreview.value)
+  localPreview.value = undefined
+}
+watch(
+  () => editor.photo,
+  (file) => {
+    clearPreview()
+    if (file) localPreview.value = URL.createObjectURL(file)
+  },
+)
+const preview = computed(() => localPreview.value ?? productImageUrl(editor.input.image_path))
+function choosePhoto(event: Event) {
+  const control = event.target as HTMLInputElement
+  const file = control.files?.[0]
+  if (!file) return
+  try {
+    editor.selectPhoto(file)
+    photoError.value = ''
+  } catch (cause) {
+    photoError.value = cause instanceof Error ? cause.message : 'No se puede leer esta foto.'
+  }
+  control.value = ''
+}
+function removePhoto() {
+  editor.selectPhoto()
+  photoError.value = ''
+}
 let active = true
 watch(
   () => `${id()}:${auth.session?.user.id}:${allowed.value}`,
   () => {
     editor.reset()
+    photoError.value = ''
+    clearPreview()
     if (allowed.value) void editor.load()
   },
   { flush: 'sync' },
 )
 async function save() {
+  if (photoError.value) return
   const product = await editor.save()
   if (product && active) await router.push('/restaurante/carta')
   else if (Object.keys(editor.fields).length) {
@@ -50,6 +85,7 @@ onMounted(() => {
 onUnmounted(() => {
   active = false
   editor.dispose()
+  clearPreview()
   clearInterval(timer)
   document.removeEventListener('visibilitychange', visibility)
   window.removeEventListener('focus', refresh)
@@ -72,6 +108,11 @@ onUnmounted(() => {
     <section v-if="editor.reviewRequired && editor.current" class="change-review">
       <h2>Estado actual del producto</h2>
       <p>{{ editor.current.description }}</p>
+      <ProductPhoto
+        v-if="editor.current.image_path"
+        :src="productImageUrl(editor.current.image_path)"
+        :name="editor.current.name"
+      />
       <p>
         {{ formatMoney(editor.current.price_cents) }} ·
         {{ editor.current.is_active ? 'En carta' : 'Retirado' }}
@@ -147,8 +188,42 @@ onUnmounted(() => {
           placeholder="Breve descripción"
         />
       </FormField>
+      <section class="full-width photo-field" aria-labelledby="photo-label">
+        <label id="photo-label" for="photo">Foto del producto (opcional)</label>
+        <p id="photo-help" class="hint">JPEG, PNG o WebP. Máximo 5 MiB.</p>
+        <input
+          id="photo"
+          type="file"
+          accept="image/jpeg,image/png,image/webp"
+          :disabled="!editor.canSave"
+          :aria-invalid="!!photoError || !!editor.fields.image_path"
+          aria-describedby="photo-help photo-error"
+          @change="choosePhoto"
+        />
+        <p
+          v-if="photoError || editor.fields.image_path"
+          id="photo-error"
+          class="form-error"
+          role="alert"
+        >
+          {{ photoError || editor.fields.image_path }}
+        </p>
+        <ProductPhoto
+          v-if="preview"
+          :src="preview"
+          :name="editor.input.name || 'Vista previa de la foto'"
+        />
+        <button
+          v-if="preview || photoError"
+          type="button"
+          :disabled="!editor.canSave"
+          @click="removePhoto"
+        >
+          Quitar foto
+        </button>
+      </section>
       <div class="full-width admin-form-actions">
-        <button type="submit" :disabled="!editor.canSave">
+        <button type="submit" :disabled="!editor.canSave || !!photoError">
           {{ editor.busy ? 'Guardando…' : creating ? 'Crear producto' : 'Guardar cambios' }}
         </button>
       </div>

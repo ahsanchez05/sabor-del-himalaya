@@ -1,5 +1,6 @@
 import { computed, reactive, ref, shallowRef, watch } from 'vue'
 import type { Product, Category } from './service'
+import { uploadProductPhoto, validatePhoto } from './photos'
 import {
   CatalogAdminError,
   adminAccessErrors,
@@ -13,7 +14,21 @@ import {
 } from './admin-service'
 
 export function createProductEditor(id: () => string | undefined, scope: () => string | undefined) {
-  const input = reactive({ name: '', category_id: '', description: '', price: '' })
+  const input = reactive({
+    name: '',
+    category_id: '',
+    description: '',
+    price: '',
+    image_path: null as string | null,
+  })
+  const photo = shallowRef<File>()
+  function selectPhoto(file?: File) {
+    if (busy.value) return
+    if (file) validatePhoto(file)
+    photo.value = file
+    input.image_path = null
+    delete fields.value.image_path
+  }
   const current = shallowRef<Product>()
   const categories = ref<Category[]>([])
   const loading = ref(false),
@@ -58,7 +73,14 @@ export function createProductEditor(id: () => string | undefined, scope: () => s
   function reset() {
     ++epoch
     abortRead()
-    Object.assign(input, { name: '', category_id: '', description: '', price: '' })
+    Object.assign(input, {
+      name: '',
+      category_id: '',
+      description: '',
+      price: '',
+      image_path: null,
+    })
+    photo.value = undefined
     current.value = undefined
     categories.value = []
     loaded.value = false
@@ -95,6 +117,7 @@ export function createProductEditor(id: () => string | undefined, scope: () => s
             category_id: record.category_id,
             description: record.description,
             price: priceInput(record.price_cents),
+            image_path: record.image_path ?? null,
           })
           baseline = record.version
         } else if (record.version !== baseline) {
@@ -108,7 +131,14 @@ export function createProductEditor(id: () => string | undefined, scope: () => s
     } catch (cause) {
       if (generation !== epoch || context !== key() || read !== readVersion) return
       if (cause instanceof CatalogAdminError && adminAccessErrors.includes(cause.code)) {
-        Object.assign(input, { name: '', category_id: '', description: '', price: '' })
+        Object.assign(input, {
+          name: '',
+          category_id: '',
+          description: '',
+          price: '',
+          image_path: null,
+        })
+        photo.value = undefined
         current.value = undefined
         categories.value = []
         loaded.value = false
@@ -139,7 +169,16 @@ export function createProductEditor(id: () => string | undefined, scope: () => s
     abortRead()
     busy.value = true
     let reload = false
+    let mutationStarted = false
     try {
+      if (photo.value) {
+        const path = await uploadProductPhoto(photo.value, scope()!)
+        if (generation !== epoch || context !== key()) return
+        input.image_path = path
+        selection.image_path = path
+        photo.value = undefined
+      }
+      mutationStarted = true
       const result = id()
         ? await updateProduct(id()!, baseline, selection)
         : await createProduct(selection)
@@ -151,7 +190,9 @@ export function createProductEditor(id: () => string | undefined, scope: () => s
       return result
     } catch (cause) {
       if (generation !== epoch || context !== key()) return
-      if (cause instanceof CatalogAdminError && cause.code === 'VALIDATION_ERROR') {
+      if (!mutationStarted) {
+        error.value = cause instanceof Error ? cause.message : 'No se ha podido subir la foto.'
+      } else if (cause instanceof CatalogAdminError && cause.code === 'VALIDATION_ERROR') {
         fields.value = cause.fields
         error.value = cause.message
       } else if (cause instanceof CatalogAdminError && adminAccessErrors.includes(cause.code)) {
@@ -178,6 +219,8 @@ export function createProductEditor(id: () => string | undefined, scope: () => s
   }
   return {
     input,
+    photo,
+    selectPhoto,
     current,
     categories,
     loading,

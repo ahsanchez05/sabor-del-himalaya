@@ -2,13 +2,17 @@
 import { ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useCartStore } from '@/stores/cart'
+import { useAuthStore } from '@/stores/auth'
 import QuantityInput from '@/components/QuantityInput.vue'
 import { getProductPage, formatMoney } from '@/features/catalog/service'
 import { useVisibleQuery } from '@/composables/useVisibleQuery'
 import QueryStatus from '@/components/QueryStatus.vue'
+import ProductPhoto from '@/components/ProductPhoto.vue'
+import { productImageUrl } from '@/features/catalog/photos'
 const route = useRoute()
 const router = useRouter()
 const cart = useCartStore()
+const auth = useAuthStore()
 const quantity = ref(1)
 const message = ref('')
 watch(
@@ -47,12 +51,12 @@ const { data, pending, error, refresh } = useVisibleQuery(
   </p>
   <QueryStatus :pending="pending" :error="error" :has-data="!!data" @retry="refresh" />
   <article v-if="data" class="product-detail">
-    <div class="product-placeholder" aria-hidden="true">Vista del plato</div>
+    <ProductPhoto :src="productImageUrl(data.product.image_path)" :name="data.product.name" />
     <div>
       <h2>{{ data.product.name }}</h2>
       <p class="product-description">{{ data.product.description }}</p>
       <p class="detail-price">{{ formatMoney(data.product.price_cents) }}</p>
-      <form class="add-to-cart" @submit.prevent="add">
+      <form v-if="!auth.roles.includes('owner')" class="add-to-cart" @submit.prevent="add">
         <QuantityInput
           v-model="quantity"
           :label="data.product.name"

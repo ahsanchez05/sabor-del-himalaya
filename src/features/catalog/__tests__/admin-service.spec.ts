@@ -36,6 +36,19 @@ it('usa RPC de alta con céntimos exactos y sin roles ni estado autoasignables',
     price_cents: 1250,
   })
 })
+it('guarda y quita la foto mediante las RPC atómicas de producto y versión', async () => {
+  const path = '00000000-0000-4000-8000-000000000001/00000000-0000-4000-8000-000000000002.webp'
+  await createProduct({ ...input, image_path: path })
+  expect(mocks.rpc).toHaveBeenCalledWith(
+    'create_product_with_image',
+    expect.objectContaining({ image_path: path }),
+  )
+  await updateProduct(product.id, 2, { ...input, image_path: null })
+  expect(mocks.rpc).toHaveBeenLastCalledWith(
+    'update_product_with_image',
+    expect.objectContaining({ image_path: null, expected_version: 2 }),
+  )
+})
 it('solo permite descripción/precio al editar; la retirada envía versión', async () => {
   await updateProduct(product.id, 1, input)
   expect(mocks.rpc).toHaveBeenCalledWith('update_product', {

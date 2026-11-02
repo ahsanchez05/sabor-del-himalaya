@@ -48,10 +48,11 @@ async function setup(page: Page, role = 'owner') {
     )
     return route.fulfill({ json: result })
   })
-  await page.route('**/rest/v1/rpc/*_product', async (route) => {
-    const name = new URL(route.request().url()).pathname.split('/').at(-1)!
+  await page.route('**/rest/v1/rpc/*product*', async (route) => {
+    const rpc = new URL(route.request().url()).pathname.split('/').at(-1)!
+    const name = rpc.replace('_with_image', '')
     const body = route.request().postDataJSON()
-    writes.push({ name, body })
+    writes.push({ name: rpc, body })
     if (state.role !== 'owner')
       return route.fulfill({ json: { data: null, error: { code: 'FORBIDDEN' } } })
     if (name === 'create_product') {
@@ -83,6 +84,7 @@ async function setup(page: Page, role = 'owner') {
     } else {
       product.description = body.description
       product.price_cents = body.price_cents
+      Object.assign(product, { image_path: body.image_path ?? null })
       product.version++
     }
     products = [...products]
@@ -121,12 +123,13 @@ test('US-04: alta obligatoria, categoría sin productos y precio decimal exacto'
   await page.getByRole('button', { name: 'Crear producto', exact: true }).click()
   await expect(page.getByRole('heading', { name: 'Gestión de carta' })).toBeVisible()
   expect(writes[0]).toEqual({
-    name: 'create_product',
+    name: 'create_product_with_image',
     body: {
       name: 'Kheer',
       description: 'Arroz con leche y cardamomo',
       category_id: emptyCategory.id,
       price_cents: 975,
+      image_path: null,
     },
   })
   await page.screenshot({ path: test.info().outputPath('gestion.png'), fullPage: true })
@@ -158,12 +161,13 @@ test('US-05: edición limitada y conflicto con propuesta conservada', async ({ p
   await page.getByRole('button', { name: 'Guardar cambios', exact: true }).click()
   await expect(page.getByRole('heading', { name: 'Gestión de carta' })).toBeVisible()
   expect(writes[1]).toEqual({
-    name: 'update_product',
+    name: 'update_product_with_image',
     body: {
       product_id: pollo.id,
       expected_version: 2,
       description: 'Mi nueva descripción',
       price_cents: 1320,
+      image_path: null,
     },
   })
 })
@@ -223,4 +227,72 @@ test('al revocar owner en servidor desaparece el formulario aunque la sesión co
   await expect(page.getByRole('alert')).toContainText('No tienes permiso')
   await expect(page.getByLabel('Descripción', { exact: true })).toHaveCount(0)
   await expect(page.getByRole('button', { name: 'Guardar cambios', exact: true })).toHaveCount(0)
+})
+
+test('US-04/05/12: sube foto, la muestra en la ficha y permite quitarla al editar', async ({
+  page,
+}) => {
+  const { writes } = await setup(page)
+  const navigation = page.getByRole('navigation', { name: 'Navegación principal' })
+  await expect(navigation.getByRole('link', { name: /^Carrito/ })).toHaveCount(0)
+  await expect(navigation.getByRole('link', { name: 'Mis pedidos', exact: true })).toHaveCount(0)
+  const png = Buffer.from(
+    await page.evaluate(() => {
+      const canvas = document.createElement('canvas')
+      canvas.width = canvas.height = 16
+      return canvas.toDataURL('image/png').split(',')[1]!
+    }),
+    'base64',
+  )
+  let uploads = 0
+  await page.route('**/storage/v1/object/product-images/**', async (route) => {
+    uploads++
+    expect(route.request().headers()['content-type']).toMatch(/^image\/(webp|png)$/)
+    expect(route.request().headers()['x-upsert']).toBe('false')
+    await route.fulfill({ json: { Key: 'uploaded' } })
+  })
+  await page.route('**/storage/v1/object/public/product-images/**', (route) =>
+    route.fulfill({ contentType: 'image/png', body: png }),
+  )
+  await page.goto('/restaurante/carta/nuevo')
+  await page.getByLabel('Nombre', { exact: true }).fill('Momos con foto')
+  await page.getByRole('combobox', { name: 'Categoría', exact: true }).selectOption(category.id)
+  await page.getByLabel('Precio (€)', { exact: true }).fill('7,50')
+  await page.getByLabel('Descripción', { exact: true }).fill('Empanadillas al vapor')
+  await page
+    .locator('input#photo')
+    .setInputFiles({ name: 'momos.png', mimeType: 'image/png', buffer: png })
+  await expect(page.getByRole('img', { name: 'Momos con foto', exact: true })).toHaveAttribute(
+    'src',
+    /^blob:/,
+  )
+  await page.getByRole('button', { name: 'Crear producto', exact: true }).click()
+  await expect(page.getByRole('heading', { name: 'Gestión de carta' })).toBeVisible()
+  expect(uploads).toBe(1)
+  expect(writes[0]?.body.image_path).toMatch(new RegExp(`^${user.id}/[a-f0-9-]{36}\\.(webp|png)$`))
+  await page.goto('/platos/00000000-0000-4000-8000-000000000030')
+  const photo = page.getByRole('img', { name: 'Momos con foto', exact: true })
+  await expect(photo).toBeVisible()
+  await expect
+    .poll(() => photo.evaluate((element) => (element as HTMLImageElement).naturalWidth))
+    .toBeGreaterThan(0)
+  await page.screenshot({ path: test.info().outputPath('producto-con-foto.png'), fullPage: true })
+  await page.goto('/restaurante/carta/00000000-0000-4000-8000-000000000030/editar')
+  await page.getByRole('button', { name: 'Quitar foto', exact: true }).click()
+  await page.getByRole('button', { name: 'Guardar cambios', exact: true }).click()
+  await expect(page.getByRole('heading', { name: 'Gestión de carta' })).toBeVisible()
+  expect(writes[1]?.body.image_path).toBeNull()
+  await page.goto('/platos/00000000-0000-4000-8000-000000000030')
+  await expect(page.getByText('Sin foto disponible', { exact: true })).toBeVisible()
+})
+
+test('US-04: rechaza formato de foto inválido antes de enviar el producto', async ({ page }) => {
+  const { writes } = await setup(page)
+  await page.goto('/restaurante/carta/nuevo')
+  await page
+    .locator('input#photo')
+    .setInputFiles({ name: 'imagen.svg', mimeType: 'image/svg+xml', buffer: Buffer.from('<svg/>') })
+  await expect(page.getByRole('alert')).toContainText('JPEG, PNG o WebP')
+  await expect(page.getByRole('button', { name: 'Crear producto', exact: true })).toBeDisabled()
+  expect(writes).toEqual([])
 })
