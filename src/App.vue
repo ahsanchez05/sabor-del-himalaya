@@ -1,7 +1,9 @@
 <script setup lang="ts">
 import { useRouter } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
+import { useCartStore } from '@/stores/cart'
 const auth = useAuthStore()
+const cart = useCartStore()
 const router = useRouter()
 async function signOut() {
   try {
@@ -19,6 +21,7 @@ async function signOut() {
       <RouterLink class="brand" to="/">SABOR DEL HIMALAYA</RouterLink>
       <nav aria-label="Navegación principal">
         <RouterLink to="/">Carta</RouterLink>
+        <RouterLink v-if="cart.canOrder" to="/carrito">Carrito ({{ cart.count }})</RouterLink>
         <template v-if="auth.signedIn"
           ><button class="nav-button" @click="signOut">Cerrar sesión</button></template
         >

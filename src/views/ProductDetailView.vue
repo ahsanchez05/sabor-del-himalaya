@@ -1,9 +1,36 @@
 <script setup lang="ts">
-import { useRoute } from 'vue-router'
+import { ref, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
+import { useCartStore } from '@/stores/cart'
+import QuantityInput from '@/components/QuantityInput.vue'
 import { getProductPage, formatMoney } from '@/features/catalog/service'
 import { useVisibleQuery } from '@/composables/useVisibleQuery'
 import QueryStatus from '@/components/QueryStatus.vue'
 const route = useRoute()
+const router = useRouter()
+const cart = useCartStore()
+const quantity = ref(1)
+const message = ref('')
+watch(
+  () => route.params.productId,
+  () => {
+    quantity.value = 1
+    message.value = ''
+  },
+)
+function add() {
+  if (!cart.canOrder) {
+    void router.push('/login')
+    return
+  }
+  if (!data.value || error.value) return
+  try {
+    cart.add(data.value.product, quantity.value)
+    message.value = 'Producto añadido al carrito.'
+  } catch (cause) {
+    message.value = cause instanceof Error ? cause.message : 'No se ha podido añadir el producto.'
+  }
+}
 const { data, pending, error, refresh } = useVisibleQuery(
   () => String(route.params.productId),
   (signal) => getProductPage(String(route.params.productId), signal),
@@ -25,6 +52,14 @@ const { data, pending, error, refresh } = useVisibleQuery(
       <h2>{{ data.product.name }}</h2>
       <p class="product-description">{{ data.product.description }}</p>
       <p class="detail-price">{{ formatMoney(data.product.price_cents) }}</p>
+      <form class="add-to-cart" @submit.prevent="add">
+        <QuantityInput v-model="quantity" :label="data.product.name" :disabled="!!error" />
+        <button type="submit" :disabled="!!error">Añadir al carrito</button>
+      </form>
+      <p v-if="message" role="status">{{ message }}</p>
+      <RouterLink v-if="message === 'Producto añadido al carrito.'" to="/carrito"
+        >Ver carrito</RouterLink
+      >
     </div>
   </article>
 </template>

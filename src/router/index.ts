@@ -1,4 +1,5 @@
 import { createRouter, createWebHistory } from 'vue-router'
+import { useAuthStore } from '@/stores/auth'
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
   routes: [
@@ -12,6 +13,12 @@ const router = createRouter({
       path: '/platos/:productId',
       name: 'product',
       component: () => import('@/views/ProductDetailView.vue'),
+    },
+    {
+      path: '/carrito',
+      name: 'cart',
+      component: () => import('@/views/CartView.vue'),
+      meta: { requiresCustomer: true },
     },
     { path: '/registro', name: 'register', component: () => import('@/views/RegisterView.vue') },
     { path: '/login', name: 'login', component: () => import('@/views/LoginView.vue') },
@@ -33,9 +40,16 @@ const router = createRouter({
   ],
   scrollBehavior: () => ({ top: 0 }),
 })
+router.beforeEach(async (to) => {
+  if (!to.meta.requiresCustomer) return
+  const auth = useAuthStore()
+  await auth.initialize()
+  if (!auth.signedIn || !auth.roles.includes('customer')) return { name: 'login' }
+})
 router.afterEach((to) => {
   const titles: Record<string, string> = {
     home: 'Inicio',
+    cart: 'Carrito',
     category: 'Categoría',
     product: 'Detalle del plato',
     register: 'Crear cuenta',

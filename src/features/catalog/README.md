@@ -16,4 +16,4 @@ con aviso; una respuesta de ausencia elimina el detalle anterior.
 Las pruebas en e2e/catalog.spec.ts usan Data API simulada a 390/1440 px.
 Las pruebas de useVisibleQuery verifican carreras, pausa y descarte del detalle.
 No sustituyen la aceptación ni una ejecución contra el catálogo del proyecto.
-Cantidad, carrito y añadir productos quedan para US-15/16 en el siguiente bloque.
+Cantidad, carrito y añadir productos se describen en [US-15/16](../cart/README.md).
