@@ -25,5 +25,5 @@ navegación; permisos y propiedad siguen en Supabase. No hay escrituras directas
 Pruebas: src/stores/**tests**/cart.spec.ts (concurrencia, reintentos e identidad),
 service.spec.ts (sobre RPC/respuestas), e2e/orders.spec.ts (API simulada a 390/1440).
 No equivalen a aceptación ni a probar nuevamente transacciones reales de BD.
-Edición/cancelación US-17 y operación del restaurante US-18 siguen para siguientes
-incrementos, sin enlaces a pantallas aún sin implementar.
+La edición/cancelación se describe en [US-17](US-17.md). La operación del
+restaurante US-18 sigue pendiente para otro incremento.

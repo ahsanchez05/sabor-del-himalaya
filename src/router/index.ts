@@ -27,6 +27,12 @@ const router = createRouter({
       meta: { requiresSession: true },
     },
     {
+      path: '/pedidos/:orderId/cambios',
+      name: 'order-changes',
+      component: () => import('@/views/OrderChangeView.vue'),
+      meta: { requiresCustomer: true },
+    },
+    {
       path: '/pedidos/:orderId',
       name: 'order-detail',
       component: () => import('@/views/OrderTrackingView.vue'),
@@ -65,6 +71,7 @@ router.afterEach((to) => {
     cart: 'Carrito',
     'my-orders': 'Mis pedidos',
     'order-detail': 'Seguimiento del pedido',
+    'order-changes': 'Modificar o cancelar pedido',
     category: 'Categoría',
     product: 'Detalle del plato',
     register: 'Crear cuenta',

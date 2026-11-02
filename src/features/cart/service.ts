@@ -8,7 +8,7 @@ export interface QuoteLine extends ItemInput {
   product_name_snapshot: string
   category_name_snapshot: string
   unit_price_cents: number
-  product_version: number
+  product_version: number | null
   subtotal_cents: number
 }
 export interface Quote {

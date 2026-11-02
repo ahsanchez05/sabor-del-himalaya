@@ -44,6 +44,9 @@ const uuid = /^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i
 const statuses = ['recibido', 'en_preparacion', 'entregado', 'cancelado']
 const messages: Record<string, string> = {
   NOT_FOUND: 'Pedido no encontrado.',
+  VERSION_CONFLICT: 'El pedido ha cambiado. Revisa el estado actual antes de guardar de nuevo.',
+  EDIT_WINDOW_EXPIRED: 'Ha terminado el plazo de diez minutos.',
+  INVALID_STATE: 'El pedido ya no admite cambios.',
   UNAUTHENTICATED: 'Tu sesión ha caducado. Vuelve a iniciar sesión.',
   ACCOUNT_UNCONFIRMED: 'Activa tu cuenta para consultar o confirmar pedidos.',
   FORBIDDEN: 'No tienes acceso a esta operación.',
@@ -80,7 +83,7 @@ function validSummary(value: unknown): value is OrderSummary {
     Number.isFinite(Date.parse(row.confirmed_at))
   )
 }
-function parseDetail(value: unknown, serverNow: unknown): OrderDetail {
+export function parseDetail(value: unknown, serverNow: unknown): OrderDetail {
   const row = value as OrderDetail
   if (
     !validSummary(row) ||

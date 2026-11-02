@@ -1,6 +1,9 @@
 <script setup lang="ts">
 import { ref } from 'vue'
-defineProps<{ modelValue: number; label: string; disabled?: boolean }>()
+const props = withDefaults(
+  defineProps<{ modelValue: number; label: string; disabled?: boolean; max?: number }>(),
+  { max: 99 },
+)
 const emit = defineEmits<{ 'update:modelValue': [quantity: number] }>()
 const inputElement = ref<HTMLInputElement>()
 function update(quantity: number) {
@@ -10,8 +13,8 @@ function update(quantity: number) {
 function commit(event: Event) {
   const input = event.target as HTMLInputElement
   const next = Number(input.value)
-  if (!input.value || !Number.isInteger(next) || next < 1 || next > 99) {
-    input.setCustomValidity('Introduce un número entero entre 1 y 99.')
+  if (!input.value || !Number.isInteger(next) || next < 1 || next > props.max) {
+    input.setCustomValidity(`Introduce un número entero entre 1 y ${props.max}.`)
     input.reportValidity()
     return
   }
@@ -35,7 +38,7 @@ function commit(event: Event) {
         ref="inputElement"
         type="number"
         min="1"
-        max="99"
+        :max="max"
         step="1"
         required
         :value="modelValue"
@@ -46,7 +49,7 @@ function commit(event: Event) {
     <button
       type="button"
       :aria-label="`Aumentar cantidad de ${label}`"
-      :disabled="disabled || modelValue >= 99"
+      :disabled="disabled || modelValue >= max"
       @click="update(modelValue + 1)"
     >
       +

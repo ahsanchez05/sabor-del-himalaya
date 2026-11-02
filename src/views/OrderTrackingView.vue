@@ -30,6 +30,17 @@ const { data, pending, error, refresh } = useVisibleQuery(
     </p>
     <p class="order-id">Identificador: {{ data.id }}</p>
     <p class="order-status" role="status">Estado actual: {{ statusLabels[data.status] }}</p>
+    <p
+      v-if="
+        data.customer_id === auth.session?.user.id &&
+        auth.roles.includes('customer') &&
+        (data.can_modify || data.can_cancel)
+      "
+    >
+      <RouterLink class="button" :to="`/pedidos/${data.id}/cambios`"
+        >Modificar o cancelar</RouterLink
+      >
+    </p>
     <p v-if="data.status === 'cancelado'">Pedido cancelado. Este estado es definitivo.</p>
     <ol v-else class="order-progress" aria-label="Progreso del pedido">
       <li
