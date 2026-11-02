@@ -53,8 +53,8 @@ test('US-16: fallo de presupuesto conserva selección y permite reintento; produ
   await page.getByRole('button', { name: 'Reintentar presupuesto' }).click()
   await expect(page.locator('.cart-total')).toContainText('14,00 €')
   state.retired = true
-  await page.getByRole('button', { name: 'Actualizar presupuesto' }).click()
-  await expect(page.getByRole('alert')).toContainText('ya no está disponible')
+  // El sondeo visible actualiza el presupuesto sin botón de actualización manual.
+  await expect(page.getByRole('alert')).toContainText('ya no está disponible', { timeout: 10000 })
   await expect(page.locator('.cart-total')).toHaveCount(0)
 })
 

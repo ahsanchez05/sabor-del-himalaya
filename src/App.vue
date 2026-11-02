@@ -43,7 +43,7 @@ async function signOut() {
           >Gestión carta</RouterLink
         >
         <RouterLink
-          v-if="cart.canOrder"
+          v-if="cart.canOrder && !auth.roles.includes('owner')"
           to="/carrito"
           class="cart-nav-link"
           :aria-label="`Carrito (${cart.count})`"
@@ -67,7 +67,9 @@ async function signOut() {
           </svg>
           <span>({{ cart.count }})</span>
         </RouterLink>
-        <RouterLink v-if="auth.signedIn" to="/pedidos">Mis pedidos</RouterLink>
+        <RouterLink v-if="auth.signedIn && !auth.roles.includes('owner')" to="/pedidos"
+          >Mis pedidos</RouterLink
+        >
         <template v-if="auth.signedIn"
           ><button class="nav-button" @click="signOut">Cerrar sesión</button></template
         >

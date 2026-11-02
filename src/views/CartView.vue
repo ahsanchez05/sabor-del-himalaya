@@ -131,9 +131,8 @@ onUnmounted(() => {
       El importe y la dirección de entrega se mostrarán al obtener el presupuesto.
     </p>
     <div class="cart-actions">
-      <RouterLink to="/">Seguir viendo la carta</RouterLink
-      ><button :disabled="cart.pending || cart.locked" @click="refresh">
-        {{ cart.error ? 'Reintentar presupuesto' : 'Actualizar presupuesto' }}
+      <button v-if="cart.error" :disabled="cart.pending || cart.locked" @click="refresh">
+        Reintentar presupuesto
       </button>
       <button
         :disabled="cart.confirming || cart.pending || (!cart.locked && !cart.quote)"
@@ -147,7 +146,6 @@ onUnmounted(() => {
               : 'Confirmar pedido'
         }}
       </button>
-      <RouterLink to="/pedidos">Mis pedidos</RouterLink>
     </div>
   </template>
 </template>
