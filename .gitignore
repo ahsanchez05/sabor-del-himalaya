@@ -51,3 +51,9 @@ README-2.md
 /pruebas/
 /referencias/
 AGENTS.md
+
+# Pruebas locales; solo /test/ se versiona
+/e2e/
+/tests/
+__tests__/
+/supabase/tests/
