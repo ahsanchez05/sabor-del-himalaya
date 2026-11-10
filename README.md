@@ -77,13 +77,8 @@ La [configuración del backend local](supabase/config.toml) está en `supabase/`
 | `pnpm dev`                              | Desarrollo con recarga automática en el puerto 3000.              |
 | `pnpm type-check`                       | Comprobación de tipos de TypeScript y Vue.                        |
 | `pnpm lint`                             | Análisis con Oxlint y ESLint; **aplica correcciones**.            |
-| `pnpm test:unit --run`                  | Pruebas unitarias sin modo observación.                           |
-| `pnpm exec playwright install chromium` | Instalación del navegador para las pruebas E2E.                   |
-| `pnpm test:e2e`                         | Pruebas de interfaz en escritorio y móvil.                        |
 | `pnpm build`                            | Comprobación de tipos y compilación para GitHub Pages en `dist/`. |
 | `pnpm preview`                          | Vista previa local de la compilación en `/sabor-del-himalaya/`.   |
-
-Playwright arranca su propio servidor en el puerto **3100** y prueba Chromium a **1440 y 390 px**, con respuestas de API simuladas. Estas pruebas no verifican por sí solas Auth, correo, permisos ni transacciones de un Supabase real. Las ejecuciones y sus evidencias se recogen en [`pruebas/`](pruebas/).
 
 ## Cómo está organizado
 
@@ -100,13 +95,12 @@ sabor-del-himalaya/
 │   ├── lib/                   Cliente y configuración de Supabase
 │   ├── App.vue                Componente raíz de la aplicación
 │   └── main.ts                Punto de entrada y arranque de Vite
-├── supabase/
-│   ├── migrations/            Esquema, permisos y funciones de base de datos
-│   ├── functions/             Adaptador de acceso login-username
-│   ├── config.toml            Configuración de Supabase local
-│   ├── seed.sql               Datos de prueba para desarrollo
-│   └── templates/             Plantilla de activación por correo
-└── e2e/                       Recorridos de interfaz con Playwright
+└── supabase/
+    ├── migrations/            Esquema, permisos y funciones de base de datos
+    ├── functions/             Adaptador de acceso login-username
+    ├── config.toml            Configuración de Supabase local
+    ├── seed.sql               Datos de prueba para desarrollo
+    └── templates/             Plantilla de activación por correo
 ```
 
 El frontend utiliza Vue Router para la navegación y Pinia para sesión y carrito. Supabase aporta Auth, PostgreSQL, Storage y la Data API. Las operaciones de pedidos pasan por **RPC atómicas**: el servidor comprueba identidad, propiedad, precios, versión y plazo. La confirmación utiliza una clave de idempotencia para evitar pedidos duplicados por reintentos.
@@ -124,7 +118,7 @@ El frontend se publica en **GitHub Pages** y se conecta al backend alojado en **
 
 El [workflow](.github/workflows/deploy.yml) se activa al hacer **push a la rama `deploy`**. También admite ejecución manual desde GitHub Actions seleccionando esa rama; el job de publicación está limitado a `deploy`.
 
-El flujo instala dependencias, ejecuta las pruebas unitarias, comprueba tipos, compila y publica `dist/` en GitHub Pages. Utiliza Node 24 y pnpm 12.15.0.
+El flujo instala dependencias, comprueba tipos, compila y publica `dist/` en GitHub Pages. Utiliza Node 24 y pnpm 12.15.0.
 
 ### Configuración del entorno
 
