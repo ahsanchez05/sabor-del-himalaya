@@ -27,24 +27,20 @@ jobs:
         run: pnpm install --frozen-lockfile
       - name: Unit tests
         run: pnpm test:unit
-      # Evitar el mirror de Azure que falla al resolver DNS en el runner.
-      - name: Configure official Ubuntu mirrors
-        run: |
-          for mirror in /etc/apt/apt-mirrors.txt /etc/apt/apt-mirrors-security.txt; do
-            if [ -f "$mirror" ]; then
-              printf '%s\n' 'https://archive.ubuntu.com/ubuntu/' 'https://security.ubuntu.com/ubuntu/' | sudo tee "$mirror" > /dev/null
-            fi
-          done
-          printf '%s\n' \
-            'Acquire::Retries "2";' \
-            'Acquire::http::Timeout "30";' \
-            'Acquire::https::Timeout "30";' \
-            | sudo tee /etc/apt/apt.conf.d/80-ci-network > /dev/null
-      - name: Install Chromium and system dependencies
-        timeout-minutes: 5
-        run: pnpm exec playwright install --with-deps chromium
       - name: System tests
-        run: pnpm test:e2e
+        env:
+          PW_TEST_CONNECT_WS_ENDPOINT: ws://127.0.0.1:3000/
+        # Solo el navegador va en Docker; comparte localhost con Vue y Supabase.
+        run: |
+          version=$(node -p "require('@playwright/test/package.json').version")
+          docker run --detach --rm --init --network host --ipc host \
+            --name playwright --volume "$PWD:$PWD:ro" --workdir "$PWD" \
+            "mcr.microsoft.com/playwright:v${version}-noble" \
+            node node_modules/@playwright/test/cli.js run-server --host 127.0.0.1 --port 3000
+          trap 'docker logs playwright; docker stop playwright' EXIT
+          curl --fail --silent --show-error --retry 30 --retry-connrefused \
+            --retry-delay 1 --max-time 2 http://127.0.0.1:3000/
+          pnpm test:e2e
       - name: Build for Pages
         env:
           VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
