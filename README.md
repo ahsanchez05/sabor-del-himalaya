@@ -118,7 +118,7 @@ El frontend se publica en **GitHub Pages** y se conecta al backend alojado en **
 
 El [workflow](.github/workflows/deploy.yml) se activa al hacer **push a la rama `deploy`**. También admite ejecución manual desde GitHub Actions seleccionando esa rama; el job de publicación está limitado a `deploy`.
 
-El flujo instala dependencias, comprueba tipos, compila y publica `dist/` en GitHub Pages. Utiliza Node 24 y pnpm 12.15.0.
+El flujo instala dependencias, ejecuta los 24 PU y los 18 PS en escritorio y móvil, comprueba tipos, compila y publica `dist/` en GitHub Pages. Instala Chromium y sus dependencias de sistema antes de los PS; el runner de pruebas arranca Supabase local desechable mediante Docker en el ejecutor Ubuntu. Si falla una prueba, no se compila ni se despliega. Las pruebas no requieren credenciales del Supabase remoto. Utiliza Node 24 y pnpm 12.15.0.
 
 ### Configuración del entorno
 
