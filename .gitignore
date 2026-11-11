@@ -44,7 +44,8 @@ playwright-report/
 README-2.md
 
 /diagramas/
-/docs/
+/docs/*
+!/docs/08_plan_de_pruebas.md
 /planificacion/
 /plantillas/
 /prompts/
@@ -52,8 +53,4 @@ README-2.md
 /referencias/
 AGENTS.md
 
-# Pruebas locales; solo /test/ se versiona
-/e2e/
-/tests/
-__tests__/
-/supabase/tests/
+# Tests y registros se versionan; resultados generados se excluyen arriba.

@@ -130,3 +130,11 @@ GitHub Pages utiliza **GitHub Actions** como fuente de despliegue. La compilaci�
 Se incorporan al frontend durante la compilación; tras cambiarlas hay que volver a desplegar. Supabase debe permitir el origen publicado en Auth y en `ALLOWED_ORIGINS`, con un enlace de activación compatible con `/sabor-del-himalaya/#/auth/callback`.
 
 El workflow publica el frontend. Los cambios de base de datos, la Edge Function y la configuración de Auth y Storage se gestionan por separado en Supabase.
+
+## Pruebas versionadas
+
+La suite reproduce exclusivamente los 42 casos de `test/registro_ejecuciones/`: 24 PU (`pnpm test:unit`) y 18 PS (`pnpm test:e2e`, repetidos en escritorio y móvil). Los PU usan dobles de servicios; los PS arrancan un Supabase y correo locales. Docker Desktop debe estar activo. No se incluyen los casos adicionales del plan histórico de diseño.
+
+Los casos están en `test/registro.spec.ts` (PU) y `e2e/registro.spec.ts` (PS); cada título identifica su registro original. Los resultados manuales originales se conservan sin cambios. La evidencia automatizada está en [test/evidencias/2026-11-11.md](test/evidencias/2026-11-11.md).
+
+Para ejecutar: `pnpm install --frozen-lockfile`, `pnpm test:unit` y `pnpm test:e2e`. Los PS requieren Docker Desktop y Chromium (`pnpm exec playwright install chromium`). El runner crea un Supabase desechable en puertos 554xx, copia las migraciones y elimina sus contenedores al finalizar; no resetea la BD de desarrollo. Las fixtures administrativas solo preparan identidades y fechas de pedidos en ese entorno. Las operaciones probadas utilizan Auth/RPC reales. Los PU con dobles comprueban contratos de frontend, no la persistencia ni la entrega de correo. No se declara cobertura de los casos adicionales de seguridad, idempotencia, atomicidad o concurrencia del diseño.

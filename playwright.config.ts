@@ -1,12 +1,15 @@
 import { defineConfig } from '@playwright/test'
 
-// Pruebas UI aisladas: ninguna petición de estos casos llega al proyecto real.
+// PS del registro contra Supabase local desechable. Ejecutar mediante test:e2e.
 export default defineConfig({
   testDir: './e2e',
+  testMatch: 'registro.spec.ts',
+  workers: 1,
+  timeout: 45000,
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 1 : 0,
   reporter: 'list',
-  use: { baseURL: 'http://localhost:3100', headless: true, trace: 'retain-on-failure' },
+  use: { baseURL: 'http://localhost:3100', headless: true, trace: 'off' },
   projects: [
     { name: 'desktop', use: { browserName: 'chromium', viewport: { width: 1440, height: 1000 } } },
     {
@@ -24,8 +27,8 @@ export default defineConfig({
     url: 'http://localhost:3100',
     reuseExistingServer: false,
     env: {
-      VITE_SUPABASE_URL: 'http://127.0.0.1:54321',
-      VITE_SUPABASE_PUBLISHABLE_KEY: 'sb_publishable_ui_test',
+      VITE_SUPABASE_URL: process.env.SABOR_E2E_URL ?? '',
+      VITE_SUPABASE_PUBLISHABLE_KEY: process.env.SABOR_E2E_KEY ?? '',
     },
   },
 })
