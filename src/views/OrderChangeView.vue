@@ -1,11 +1,16 @@
 <script setup lang="ts">
-import { computed, onMounted, onUnmounted, reactive, ref, watch } from 'vue'
+import { computed, nextTick, onMounted, onUnmounted, reactive, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
 import { createOrderEditor } from '@/features/orders/editor'
 import { formatDate, statusLabels } from '@/features/orders/service'
 import { listCategories, listProducts, formatMoney } from '@/features/catalog/service'
 import { useVisibleQuery } from '@/composables/useVisibleQuery'
+import FormField from '@/components/FormField.vue'
+import MenuEditPicker from '@/components/MenuEditPicker.vue'
+import { lineKey, type MixedQuoteLine } from '@/features/orders/mixed'
+import type { QuoteLine } from '@/features/cart/service'
+import type { MenuProposal } from '@/features/orders/mixed-changes-service'
 import MenuComponents from '@/components/MenuComponents.vue'
 import QuantityInput from '@/components/QuantityInput.vue'
 const auth = useAuthStore()
@@ -21,6 +26,26 @@ const categoryId = ref('')
 const productId = ref('')
 const quantity = ref(1)
 const localError = ref('')
+const replaceKey = ref<string>()
+const pickerRevision = ref(0)
+function quoteComponents(line: QuoteLine | MixedQuoteLine) {
+  return 'kind' in line && line.kind === 'menu' ? line.components : []
+}
+async function replaceMenu(key: string) {
+  replaceKey.value = key
+  await nextTick()
+  document.getElementById('menu-edit-title')?.focus()
+}
+function applyMenu(proposal: MenuProposal) {
+  try {
+    editor.addMenu(proposal.input, proposal.components, proposal.business_date, replaceKey.value)
+    replaceKey.value = undefined
+    ++pickerRevision.value
+    localError.value = ''
+  } catch (cause) {
+    localError.value = cause instanceof Error ? cause.message : 'Revisa la selección.'
+  }
+}
 const form = ref<HTMLFormElement>()
 const dialog = ref<HTMLDialogElement>()
 const countdown = computed(
@@ -47,6 +72,8 @@ watch(
     editor.reset()
     dialog.value?.close()
     localError.value = ''
+    replaceKey.value = undefined
+    ++pickerRevision.value
     if (allowed.value) void editor.refresh()
   },
   { flush: 'sync' },
@@ -168,36 +195,43 @@ onUnmounted(() => {
     >
       Recargar estado actual
     </button>
-    <section v-if="editor.mixed" class="notice">
-      <p>
-        La edición de pedidos con menú todavía no está disponible. Puedes cancelarlo dentro del
-        plazo indicado.
-      </p>
-      <button :disabled="!editor.canAct" @click="dialog?.showModal()">Cancelar pedido</button>
-    </section>
-    <form v-else ref="form" class="order-editor" @submit.prevent="budget">
+    <form ref="form" class="order-editor" @submit.prevent="budget">
       <h2>Tu propuesta de cambios</h2>
       <ul class="cart-list">
-        <li v-for="item in editor.draft" :key="item.product_id" class="cart-row">
+        <li v-for="(item, index) in editor.draft" :key="editor.key(item)" class="cart-row">
           <div class="cart-line-title">
             <h3>{{ item.name }}</h3>
-            <p v-if="editor.maxQuantity(item.product_id) < 99" class="hint">
-              Retirado o sin disponibilidad comprobada: solo mantener o reducir.
+            <MenuComponents v-if="item.kind === 'menu'" :components="item.components" />
+            <p v-if="editor.maxQuantity(editor.key(item)) < 99" class="hint">
+              {{
+                item.kind === 'menu'
+                  ? 'Selección histórica sin vigencia comprobada: solo mantener o reducir.'
+                  : 'Retirado o sin disponibilidad comprobada: solo mantener o reducir.'
+              }}
             </p>
           </div>
           <QuantityInput
             :model-value="item.quantity"
-            :label="item.name"
-            :max="Math.max(1, editor.maxQuantity(item.product_id))"
-            :disabled="!editor.canAct || editor.maxQuantity(item.product_id) === 0"
-            @update:model-value="run(() => editor.change(item.product_id, $event))"
+            :label="item.kind === 'menu' ? `menú ${index + 1}` : item.name"
+            :max="Math.max(1, editor.maxQuantity(editor.key(item)))"
+            :disabled="!editor.canAct || editor.maxQuantity(editor.key(item)) === 0"
+            @update:model-value="run(() => editor.change(editor.key(item), $event))"
           />
+          <button
+            v-if="item.kind === 'menu'"
+            type="button"
+            :disabled="!editor.canAct"
+            :aria-label="`Cambiar selección del menú ${index + 1}`"
+            @click="replaceMenu(editor.key(item))"
+          >
+            Cambiar selección
+          </button>
           <button
             type="button"
             class="remove-button"
             :aria-label="`Quitar ${item.name}`"
             :disabled="!editor.canAct"
-            @click="run(() => editor.remove(item.product_id))"
+            @click="run(() => editor.remove(editor.key(item)))"
           >
             Quitar
           </button>
@@ -208,8 +242,8 @@ onUnmounted(() => {
       </p>
       <fieldset :disabled="!editor.canAct" class="add-order-product">
         <legend>Añadir productos de carta</legend>
-        <label
-          >Categoría<select v-model="categoryId">
+        <FormField id="order-new-category" label="Categoría"
+          ><select id="order-new-category" v-model="categoryId">
             <option value="">Selecciona una categoría</option>
             <option
               v-for="category in categories.data.value"
@@ -218,15 +252,15 @@ onUnmounted(() => {
             >
               {{ category.name }}
             </option>
-          </select></label
+          </select></FormField
         >
-        <label
-          >Producto<select v-model="productId">
+        <FormField id="order-new-product" label="Producto"
+          ><select id="order-new-product" v-model="productId">
             <option value="">Selecciona un producto</option>
             <option v-for="product in products.data.value" :key="product.id" :value="product.id">
               {{ product.name }} · {{ formatMoney(product.price_cents) }}
             </option>
-          </select></label
+          </select></FormField
         >
         <QuantityInput
           v-model="quantity"
@@ -244,10 +278,14 @@ onUnmounted(() => {
       <section v-if="editor.quote" class="edit-quote" aria-labelledby="edit-quote-title">
         <h2 id="edit-quote-title">Presupuesto de edición</h2>
         <ul>
-          <li v-for="line in editor.quote.lines" :key="line.product_id">
+          <li v-for="line in editor.quote.lines" :key="lineKey(line)">
             {{ line.product_name_snapshot }} · {{ line.quantity }} ·
             {{ formatMoney(line.unit_price_cents) }} por unidad ·
             {{ formatMoney(line.subtotal_cents) }}
+            <MenuComponents
+              v-if="quoteComponents(line).length"
+              :components="quoteComponents(line)"
+            />
           </li>
         </ul>
         <p class="detail-price">Nuevo total: {{ formatMoney(editor.quote.total_cents) }}</p>
@@ -268,6 +306,23 @@ onUnmounted(() => {
         </button>
       </div>
     </form>
+    <p v-if="editor.menuError" class="form-error" role="alert">
+      {{ editor.menuError }}
+      <button :disabled="editor.loading || editor.busy" @click="editor.refresh()">
+        Reintentar menú
+      </button>
+    </p>
+    <MenuEditPicker
+      :current="editor.todayMenu"
+      :disabled="!editor.canAct || editor.quoting"
+      :replace-key="replaceKey"
+      :initial-quantity="
+        editor.draft.find((item) => editor.key(item) === replaceKey)?.quantity ?? 1
+      "
+      :revision="pickerRevision"
+      @apply="applyMenu"
+      @cancel="replaceKey = undefined"
+    />
   </template>
   <dialog
     ref="dialog"

@@ -57,7 +57,7 @@ const messages: Record<string, string> = {
   EMPTY_ORDER: 'Añade al menos un producto.',
   PRODUCT_UNAVAILABLE: 'Algún producto ya no está disponible. Revisa el carrito.',
   MIXED_ORDER_REQUIRES_V2:
-    'La edición de pedidos con menú todavía no está disponible. Puedes cancelar el pedido dentro del plazo.',
+    'Este pedido contiene menús y debe editarse con su selección completa. Vuelve a abrir el pedido.',
   QUOTE_CHANGED: 'El presupuesto ha cambiado. Revisa el nuevo importe y confirma de nuevo.',
   IDEMPOTENCY_CONFLICT:
     'No se ha podido resolver esta confirmación. Consulta Mis pedidos antes de realizar otra compra.',
