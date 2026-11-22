@@ -7,6 +7,7 @@ const router = createRouter({
       : createWebHistory(import.meta.env.BASE_URL),
   routes: [
     { path: '/', name: 'home', component: () => import('@/views/HomeView.vue') },
+    { path: '/menu', name: 'daily-menu', component: () => import('@/views/DailyMenuView.vue') },
     {
       path: '/carta/:categoryId',
       name: 'category',
@@ -121,6 +122,7 @@ router.beforeEach(async (to) => {
 router.afterEach((to) => {
   const titles: Record<string, string> = {
     home: 'Inicio',
+    'daily-menu': 'Menú del día',
     'catalog-admin': 'Gestión de carta',
     'daily-menu-admin': 'Configurar menú',
     'restaurant-orders': 'Pedidos del restaurante',
