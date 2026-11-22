@@ -3,9 +3,15 @@ import { useRouter } from 'vue-router'
 import { onMounted, onUnmounted, ref, watch } from 'vue'
 import { useCartStore } from '@/stores/cart'
 import { formatMoney } from '@/features/catalog/service'
+import { lineKey } from '@/features/orders/mixed'
+import MenuComponents from '@/components/MenuComponents.vue'
 import QuantityInput from '@/components/QuantityInput.vue'
 const cart = useCartStore()
 const router = useRouter()
+function componentsFor(item: (typeof cart.items)[number]) {
+  const line = cart.quotedLine(item)
+  return line?.kind === 'menu' ? line.components : item.kind === 'menu' ? item.components : []
+}
 let active = true
 async function confirm() {
   const id = await cart.confirm()
@@ -70,40 +76,37 @@ onUnmounted(() => {
   <template v-else>
     <p v-if="fieldError" class="form-error" role="alert">{{ fieldError }}</p>
     <ul class="cart-list">
-      <li v-for="item in cart.items" :key="item.product_id" class="cart-row">
+      <li v-for="item in cart.items" :key="lineKey(item)" class="cart-row">
         <div class="cart-line-title">
           <h2>
-            <RouterLink :to="`/platos/${item.product_id}`">{{
-              cart.quote?.lines.find((line) => line.product_id === item.product_id)
-                ?.product_name_snapshot ?? item.name
+            <span v-if="item.kind === 'menu'">Menú del día</span>
+            <RouterLink v-else :to="`/platos/${item.product_id}`">{{
+              cart.quotedLine(item)?.product_name_snapshot ?? item.name
             }}</RouterLink>
           </h2>
+          <MenuComponents v-if="item.kind === 'menu'" :components="componentsFor(item)" />
+          <RouterLink v-if="item.kind === 'menu' && !cart.locked" to="/menu"
+            >Revisar menú de hoy</RouterLink
+          >
           <p v-if="cart.quote" class="hint">
             Precio unitario:
-            {{
-              formatMoney(
-                cart.quote.lines.find((line) => line.product_id === item.product_id)!
-                  .unit_price_cents,
-              )
-            }}
+            {{ formatMoney(cart.quotedLine(item)!.unit_price_cents) }}
           </p>
         </div>
         <QuantityInput
           :model-value="item.quantity"
           :disabled="cart.locked"
           :label="item.name"
-          @update:model-value="change(item.product_id, $event)"
+          @update:model-value="change(lineKey(item), $event)"
         />
         <span v-if="cart.quote" class="product-price">{{
-          formatMoney(
-            cart.quote.lines.find((line) => line.product_id === item.product_id)!.subtotal_cents,
-          )
+          formatMoney(cart.quotedLine(item)!.subtotal_cents)
         }}</span>
         <button
           class="remove-button"
           :disabled="cart.locked"
           :aria-label="`Quitar ${item.name}`"
-          @click="cart.remove(item.product_id)"
+          @click="cart.remove(lineKey(item))"
         >
           Quitar
         </button>

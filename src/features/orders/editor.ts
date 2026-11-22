@@ -44,6 +44,7 @@ export function createOrderEditor(
   let readController: AbortController | undefined
   let quoteController: AbortController | undefined
   const context = () => `${ownerId()}:${orderId()}`
+  const mixed = computed(() => order.value?.items.some((item) => item.kind === 'menu') ?? false)
   const owned = computed(() => !!order.value && order.value.customer_id === ownerId())
   const editable = computed(
     () =>
@@ -102,11 +103,13 @@ export function createOrderEditor(
     if (next.id !== orderId() || next.customer_id !== ownerId())
       throw new OrderChangeError('NOT_FOUND')
     if (!order.value || replace) {
-      draft.value = next.items.map((item) => ({
-        product_id: item.product_id,
-        name: item.product_name_snapshot,
-        quantity: item.quantity,
-      }))
+      draft.value = next.items
+        .filter((item) => item.kind !== 'menu')
+        .map((item) => ({
+          product_id: item.product_id,
+          name: item.product_name_snapshot,
+          quantity: item.quantity,
+        }))
       baseVersion = next.version
       reviewRequired.value = false
       uncertain.value = false
@@ -139,7 +142,7 @@ export function createOrderEditor(
         const ids = await activeOrderProducts(
           [
             ...new Set([
-              ...next.items.map((item) => item.product_id),
+              ...next.items.filter((item) => item.kind !== 'menu').map((item) => item.product_id),
               ...draft.value.map((item) => item.product_id),
             ]),
           ],
@@ -173,6 +176,7 @@ export function createOrderEditor(
       : (order.value?.items.find((item) => item.product_id === id)?.quantity ?? 0)
   }
   function requireEdit() {
+    if (mixed.value) throw new OrderChangeError('MIXED_ORDER_REQUIRES_V2')
     if (!canAct.value) throw new OrderChangeError('INVALID_STATE')
   }
   function selection() {
@@ -225,7 +229,7 @@ export function createOrderEditor(
     notice.value = 'Propuesta conservada. Revisa las cantidades y solicita un nuevo presupuesto.'
   }
   async function budget() {
-    if (!canAct.value || quoting.value) return
+    if (mixed.value || !canAct.value || quoting.value) return
     if (!draft.value.length) {
       error.value = 'El pedido no puede quedar vacío. Usa Cancelar pedido para anularlo.'
       return
@@ -269,7 +273,8 @@ export function createOrderEditor(
     }
   }
   async function mutate(cancel: boolean) {
-    if (!canAct.value || quoting.value || (!cancel && !quote.value)) return false
+    if ((!cancel && mixed.value) || !canAct.value || quoting.value || (!cancel && !quote.value))
+      return false
     const current = epoch
     const key = context()
     const start = now()
@@ -357,6 +362,7 @@ export function createOrderEditor(
     editable,
     canAct,
     owned,
+    mixed,
     maxQuantity,
     refresh,
     resolve,

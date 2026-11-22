@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import MenuComponents from '@/components/MenuComponents.vue'
 import { computed, nextTick, onMounted, onUnmounted, reactive, watch } from 'vue'
 import { useAuthStore } from '@/stores/auth'
 import { createRestaurantPanel } from '@/features/restaurant/panel'
@@ -133,10 +134,11 @@ onUnmounted(() => {
         <p>{{ panel.detail.delivery_address_snapshot }}</p>
       </section>
       <ul class="product-list">
-        <li v-for="item in panel.detail.items" :key="item.product_id" class="product-row">
+        <li v-for="item in panel.detail.items" :key="item.id" class="product-row">
           <div>
             <h3>{{ item.product_name_snapshot }} · {{ item.quantity }}</h3>
             <p>{{ formatMoney(item.unit_price_cents) }} por unidad</p>
+            <MenuComponents v-if="item.kind === 'menu'" :components="item.components" />
           </div>
           <span class="product-price">{{ formatMoney(item.subtotal_cents) }}</span>
         </li>

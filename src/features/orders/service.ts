@@ -1,4 +1,5 @@
 import { getSupabase } from '@/lib/supabase'
+import { lineKey, validMenuLine, type MenuQuoteLine } from './mixed'
 import { parseQuote, type ItemInput, type Quote } from '@/features/cart/service'
 export type OrderStatus = 'recibido' | 'en_preparacion' | 'entregado' | 'cancelado'
 export interface OrderSummary {
@@ -11,7 +12,8 @@ export interface OrderSummary {
   can_modify: boolean
   can_cancel: boolean
 }
-export interface OrderLine {
+export interface ProductOrderLine {
+  kind?: 'product'
   id: string
   product_id: string
   product_name_snapshot: string
@@ -20,6 +22,7 @@ export interface OrderLine {
   quantity: number
   subtotal_cents: number
 }
+export type OrderLine = ProductOrderLine | (MenuQuoteLine & { id: string })
 export interface OrderDetail extends OrderSummary {
   customer_id: string
   customer_name_snapshot: string
@@ -53,6 +56,8 @@ const messages: Record<string, string> = {
   VALIDATION_ERROR: 'Revisa los datos del pedido y sus límites.',
   EMPTY_ORDER: 'Añade al menos un producto.',
   PRODUCT_UNAVAILABLE: 'Algún producto ya no está disponible. Revisa el carrito.',
+  MIXED_ORDER_REQUIRES_V2:
+    'La edición de pedidos con menú todavía no está disponible. Puedes cancelar el pedido dentro del plazo.',
   QUOTE_CHANGED: 'El presupuesto ha cambiado. Revisa el nuevo importe y confirma de nuevo.',
   IDEMPOTENCY_CONFLICT:
     'No se ha podido resolver esta confirmación. Consulta Mis pedidos antes de realizar otra compra.',
@@ -99,11 +104,17 @@ export function parseDetail(value: unknown, serverNow: unknown): OrderDetail {
     throw new OrderError('UNAVAILABLE')
   let total = 0
   const ids = new Set<string>()
+  const identities = new Set<string>()
   for (const item of row.items) {
     if (
       !item ||
-      typeof item.product_id !== 'string' ||
-      ids.has(item.product_id) ||
+      (item.kind === 'menu'
+        ? !validMenuLine(item)
+        : (item.kind !== undefined && item.kind !== 'product') ||
+          typeof item.product_id !== 'string') ||
+      typeof item.id !== 'string' ||
+      !uuid.test(item.id) ||
+      ids.has(item.id) ||
       typeof item.product_name_snapshot !== 'string' ||
       !Number.isInteger(item.quantity) ||
       item.quantity < 1 ||
@@ -114,7 +125,10 @@ export function parseDetail(value: unknown, serverNow: unknown): OrderDetail {
       item.subtotal_cents !== item.unit_price_cents * item.quantity
     )
       throw new OrderError('UNAVAILABLE')
-    ids.add(item.product_id)
+    const identity = lineKey(item)
+    if (identities.has(identity)) throw new OrderError('UNAVAILABLE')
+    identities.add(identity)
+    ids.add(item.id)
     total += item.subtotal_cents
   }
   if (total !== row.total_cents) throw new OrderError('UNAVAILABLE')

@@ -6,6 +6,7 @@ import { createOrderEditor } from '@/features/orders/editor'
 import { formatDate, statusLabels } from '@/features/orders/service'
 import { listCategories, listProducts, formatMoney } from '@/features/catalog/service'
 import { useVisibleQuery } from '@/composables/useVisibleQuery'
+import MenuComponents from '@/components/MenuComponents.vue'
 import QuantityInput from '@/components/QuantityInput.vue'
 const auth = useAuthStore()
 const route = useRoute()
@@ -134,8 +135,9 @@ onUnmounted(() => {
         {{ formatMoney(editor.order.total_cents) }}
       </p>
       <ul>
-        <li v-for="item in editor.order.items" :key="item.product_id">
+        <li v-for="item in editor.order.items" :key="item.id">
           {{ item.product_name_snapshot }} · {{ item.quantity }}
+          <MenuComponents v-if="item.kind === 'menu'" :components="item.components" />
         </li>
       </ul>
       <p v-if="editor.editable" class="remaining-time">
@@ -166,7 +168,14 @@ onUnmounted(() => {
     >
       Recargar estado actual
     </button>
-    <form ref="form" class="order-editor" @submit.prevent="budget">
+    <section v-if="editor.mixed" class="notice">
+      <p>
+        La edición de pedidos con menú todavía no está disponible. Puedes cancelarlo dentro del
+        plazo indicado.
+      </p>
+      <button :disabled="!editor.canAct" @click="dialog?.showModal()">Cancelar pedido</button>
+    </section>
+    <form v-else ref="form" class="order-editor" @submit.prevent="budget">
       <h2>Tu propuesta de cambios</h2>
       <ul class="cart-list">
         <li v-for="item in editor.draft" :key="item.product_id" class="cart-row">
