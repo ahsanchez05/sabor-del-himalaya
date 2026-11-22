@@ -49,6 +49,12 @@ const router = createRouter({
       meta: { requiresStaff: true },
     },
     {
+      path: '/restaurante/facturacion',
+      name: 'daily-revenue',
+      component: () => import('@/views/DailyRevenueView.vue'),
+      meta: { requiresOwner: true },
+    },
+    {
       path: '/restaurante/menu',
       name: 'daily-menu-admin',
       component: () => import('@/views/DailyMenuAdminView.vue'),
@@ -125,6 +131,7 @@ router.afterEach((to) => {
     'daily-menu': 'Menú del día',
     'catalog-admin': 'Gestión de carta',
     'daily-menu-admin': 'Configurar menú',
+    'daily-revenue': 'Facturación',
     'restaurant-orders': 'Pedidos del restaurante',
     'product-new': 'Alta de producto',
     'menu-product-new': 'Nuevo plato para el menú',
