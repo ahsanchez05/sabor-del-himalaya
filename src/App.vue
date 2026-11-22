@@ -42,6 +42,9 @@ async function signOut() {
         <RouterLink v-if="auth.signedIn && auth.roles.includes('owner')" to="/restaurante/carta"
           >Gestión carta</RouterLink
         >
+        <RouterLink v-if="auth.signedIn && auth.roles.includes('owner')" to="/restaurante/menu"
+          >Configurar menú</RouterLink
+        >
         <RouterLink
           v-if="cart.canOrder && !auth.roles.includes('owner')"
           to="/carrito"

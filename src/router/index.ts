@@ -48,6 +48,12 @@ const router = createRouter({
       meta: { requiresStaff: true },
     },
     {
+      path: '/restaurante/menu',
+      name: 'daily-menu-admin',
+      component: () => import('@/views/DailyMenuAdminView.vue'),
+      meta: { requiresOwner: true },
+    },
+    {
       path: '/restaurante/carta',
       name: 'catalog-admin',
       component: () => import('@/views/CatalogAdminView.vue'),
@@ -110,6 +116,7 @@ router.afterEach((to) => {
   const titles: Record<string, string> = {
     home: 'Inicio',
     'catalog-admin': 'Gestión de carta',
+    'daily-menu-admin': 'Configurar menú',
     'restaurant-orders': 'Pedidos del restaurante',
     'product-new': 'Alta de producto',
     'product-edit': 'Edición de producto',

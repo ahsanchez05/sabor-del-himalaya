@@ -1,9 +1,14 @@
 <script setup lang="ts">
-defineProps<{ pending: boolean; error: string; hasData: boolean }>()
+withDefaults(
+  defineProps<{ pending: boolean; error: string; hasData: boolean; loadingMessage?: string }>(),
+  {
+    loadingMessage: 'Cargando carta…',
+  },
+)
 defineEmits<{ retry: [] }>()
 </script>
 <template>
-  <p v-if="pending && !hasData" role="status">Cargando carta…</p>
+  <p v-if="pending && !hasData" role="status">{{ loadingMessage }}</p>
   <div v-if="error" class="catalog-error" role="alert">
     <p v-if="hasData">Los datos mostrados pueden estar desactualizados.</p>
     <p>{{ error }}</p>
