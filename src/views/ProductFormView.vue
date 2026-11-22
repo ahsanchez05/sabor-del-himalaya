@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, onUnmounted, reactive, ref, watch } from 'vue'
-import { useRoute, useRouter } from 'vue-router'
+import { useRoute, useRouter, onBeforeRouteLeave } from 'vue-router'
+import { useMenuConfigurationStore } from '@/stores/menu-configuration'
 import { useAuthStore } from '@/stores/auth'
 import { createProductEditor } from '@/features/catalog/product-editor'
 import { formatMoney } from '@/features/catalog/service'
@@ -16,6 +17,8 @@ const editor = reactive(
   createProductEditor(id, () => (allowed.value ? auth.session?.user.id : undefined)),
 )
 const creating = computed(() => !id())
+const fromMenu = computed(() => route.name === 'menu-product-new')
+const menuConfiguration = useMenuConfigurationStore()
 const photoError = ref('')
 const localPreview = ref<string>()
 function clearPreview() {
@@ -48,7 +51,7 @@ function removePhoto() {
 }
 let active = true
 watch(
-  () => `${id()}:${auth.session?.user.id}:${allowed.value}`,
+  () => `${route.name?.toString()}:${id()}:${auth.session?.user.id}:${allowed.value}`,
   () => {
     editor.reset()
     photoError.value = ''
@@ -60,12 +63,26 @@ watch(
 async function save() {
   if (photoError.value) return
   const product = await editor.save()
-  if (product && active) await router.push('/restaurante/carta')
-  else if (Object.keys(editor.fields).length) {
+  if (product && active) {
+    if (fromMenu.value) menuConfiguration.productCreated(product)
+    await router.push(fromMenu.value ? '/restaurante/menu' : '/restaurante/carta')
+  } else if (Object.keys(editor.fields).length) {
     await nextTick()
     document.getElementById(Object.keys(editor.fields)[0]!)?.focus()
   }
 }
+onBeforeRouteLeave((to) => {
+  if (!fromMenu.value) return true
+  if (editor.busy) return false
+  if (to.name === 'daily-menu-admin') return true
+  if (
+    (menuConfiguration.dirty || menuConfiguration.blocked) &&
+    !window.confirm('¿Salir y descartar el borrador del menú?')
+  )
+    return false
+  menuConfiguration.reset()
+  return true
+})
 let timer: ReturnType<typeof setInterval> | undefined
 function refresh() {
   if (!document.hidden && allowed.value) void editor.load()
@@ -92,10 +109,15 @@ onUnmounted(() => {
 })
 </script>
 <template>
-  <h1>{{ creating ? 'Alta de producto' : 'Edición de producto' }}</h1>
+  <h1>{{ fromMenu ? 'Nuevo plato' : creating ? 'Alta de producto' : 'Edición de producto' }}</h1>
   <p class="subtitle">Los cambios se reflejan en la carta pública</p>
   <p class="breadcrumb">
-    <RouterLink to="/restaurante/carta">Volver a gestión de carta</RouterLink>
+    <RouterLink v-if="fromMenu" to="/restaurante/menu">Volver a configurar menú</RouterLink>
+    <RouterLink v-else to="/restaurante/carta">Volver a gestión de carta</RouterLink>
+  </p>
+  <p v-if="fromMenu" class="hint">
+    El plato se creará activo en carta. Al volver conservarás el borrador y podrás seleccionarlo
+    para el menú.
   </p>
   <p v-if="editor.loading && !editor.loaded" role="status">Cargando formulario…</p>
   <div v-if="editor.readError" class="form-error" role="alert">

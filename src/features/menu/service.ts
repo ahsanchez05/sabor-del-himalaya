@@ -2,6 +2,7 @@ import { getSupabase } from '@/lib/supabase'
 import type { Product } from '@/features/catalog/service'
 
 export const courses = ['starter', 'main', 'dessert'] as const
+export type MenuSource = 'active' | 'inactive'
 export type Course = (typeof courses)[number]
 export const courseLabels: Record<Course, string> = {
   starter: 'Entrantes',
@@ -29,8 +30,7 @@ const messages: Record<string, string> = {
   ACCOUNT_UNCONFIRMED: 'Activa tu cuenta antes de configurar el menú.',
   FORBIDDEN: 'No tienes permiso para configurar el menú.',
   VALIDATION_ERROR: 'Revisa las opciones de cada grupo.',
-  PRODUCT_UNAVAILABLE:
-    'Algún plato ya no está en carta o no pertenece a su grupo. Revisa la selección.',
+  PRODUCT_UNAVAILABLE: 'Algún plato no existe o no pertenece a su grupo. Revisa la selección.',
   VERSION_CONFLICT: 'Otra persona ha guardado el menú. Carga la configuración actual y revísala.',
   BUSINESS_DAY_CHANGED: 'Ha cambiado el día. Carga la configuración de hoy antes de continuar.',
   UNAVAILABLE:
@@ -116,22 +116,23 @@ function parseOwnerMenu(value: unknown): OwnerMenu {
 export async function getOwnerMenu(signal: AbortSignal): Promise<OwnerMenu> {
   return parseOwnerMenu(await rpc('get_owner_today_menu', {}, signal))
 }
-async function candidates(course: Course, signal: AbortSignal): Promise<MenuOption[]> {
+async function candidates(
+  course: Course,
+  source: MenuSource,
+  signal: AbortSignal,
+): Promise<MenuOption[]> {
   const products: MenuOption[] = []
   const ids = new Set<string>()
   let cursor: { name: string; id: string } | null = null
   for (;;) {
-    const value = await rpc(
-      'list_menu_candidates',
-      { course, source: 'active', cursor, limit: 100 },
-      signal,
-    )
+    const value = await rpc('list_menu_candidates', { course, source, cursor, limit: 100 }, signal)
     const page = value as
       { products: unknown[]; next_cursor: { name: string; id: string } | null } | undefined
     if (!page || !Array.isArray(page.products) || page.products.length > 100)
       throw new MenuError('UNAVAILABLE')
     for (const p of page.products) {
-      if (!option(p) || !p.is_active || ids.has(p.id)) throw new MenuError('UNAVAILABLE')
+      if (!option(p) || p.is_active !== (source === 'active') || ids.has(p.id))
+        throw new MenuError('UNAVAILABLE')
       ids.add(p.id)
       products.push(p)
     }
@@ -149,12 +150,12 @@ async function candidates(course: Course, signal: AbortSignal): Promise<MenuOpti
     cursor = next
   }
 }
-export async function loadMenuConfiguration(signal: AbortSignal) {
+export async function loadMenuConfiguration(signal: AbortSignal, source: MenuSource = 'active') {
   const [current, starter, main, dessert] = await Promise.all([
     getOwnerMenu(signal),
-    candidates('starter', signal),
-    candidates('main', signal),
-    candidates('dessert', signal),
+    candidates('starter', source, signal),
+    candidates('main', source, signal),
+    candidates('dessert', source, signal),
   ])
   return { ...current, candidates: { starter, main, dessert } }
 }

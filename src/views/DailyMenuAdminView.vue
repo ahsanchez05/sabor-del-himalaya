@@ -1,5 +1,7 @@
 <script setup lang="ts">
-import { computed, onUnmounted, ref, shallowRef, watch } from 'vue'
+import { computed, onUnmounted, ref, watch } from 'vue'
+import { storeToRefs } from 'pinia'
+import { useMenuConfigurationStore } from '@/stores/menu-configuration'
 import { onBeforeRouteLeave } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
 import { useVisibleQuery } from '@/composables/useVisibleQuery'
@@ -14,7 +16,6 @@ import {
   menuAccessErrors,
   type Course,
   type MenuOption,
-  type MenuSelection,
   type OwnerMenu,
 } from '@/features/menu/service'
 
@@ -23,17 +24,14 @@ const allowed = computed(() => auth.signedIn && auth.roles.includes('owner'))
 const identity = computed(() => `${auth.session?.user.id}:${allowed.value}`)
 const revision = ref(0)
 const busy = ref(false)
-const dirty = ref(false)
-const blocked = ref(false)
-const message = ref('')
-const fields = ref<Partial<Record<Course, string>>>({})
-const base = shallowRef<OwnerMenu>()
-const draft = ref<MenuSelection>({ starter: [], main: [], dessert: [] })
+const configuration = useMenuConfigurationStore()
+const { base, draft, source, dirty, blocked, message, fields, createdProducts } =
+  storeToRefs(configuration)
 let generation = 0
 let mutation: AbortController | undefined
 const { data, pending, error, notFound, refresh } = useVisibleQuery(
-  () => `${identity.value}:${revision.value}`,
-  loadMenuConfiguration,
+  () => `${identity.value}:${source.value}:${revision.value}`,
+  (signal) => loadMenuConfiguration(signal, source.value),
   {
     enabled: () => allowed.value,
     describeError: (cause) => ({
@@ -81,6 +79,7 @@ watch(
     busy.value = false
     message.value = ''
     fields.value = {}
+    createdProducts.value = []
   },
   { flush: 'sync' },
 )
@@ -96,6 +95,7 @@ watch(
     busy.value = false
     message.value = ''
     fields.value = {}
+    createdProducts.value = []
   },
   { flush: 'sync' },
 )
@@ -103,16 +103,15 @@ onUnmounted(() => {
   ++generation
   mutation?.abort()
 })
-onBeforeRouteLeave(
-  () =>
-    !busy.value &&
-    (!(dirty.value || blocked.value) || window.confirm('¿Salir y descartar el borrador del menú?')),
-)
-const complete = computed(() =>
-  courses.every(
-    (c) => draft.value[c].length === courseSizes[c] && draft.value[c].every((p) => p.is_active),
-  ),
-)
+onBeforeRouteLeave((to) => {
+  if (busy.value) return false
+  if (to.name === 'menu-product-new') return true
+  if ((dirty.value || blocked.value) && !window.confirm('¿Salir y descartar el borrador del menú?'))
+    return false
+  configuration.reset()
+  return true
+})
+const complete = computed(() => courses.every((c) => draft.value[c].length === courseSizes[c]))
 const canSave = computed(
   () =>
     allowed.value &&
@@ -131,8 +130,7 @@ function toggle(course: Course, product: MenuOption) {
   if (busy.value || blocked.value) return
   const found = draft.value[course].some((p) => p.id === product.id)
   if (found) draft.value[course] = draft.value[course].filter((p) => p.id !== product.id)
-  else if (product.is_active && draft.value[course].length < courseSizes[course])
-    draft.value[course].push(product)
+  else if (draft.value[course].length < courseSizes[course]) draft.value[course].push(product)
   else return
   dirty.value = true
   fields.value[course] = ''
@@ -191,7 +189,13 @@ async function save() {
   <h1>Configurar menú</h1>
   <p class="subtitle">Menú de hoy · 3 entrantes, 3 principales y 2 postres</p>
   <template v-if="allowed">
-    <QueryStatus :pending="pending" :error="error" :has-data="!!data" @retry="refresh" />
+    <QueryStatus
+      loading-message="Cargando configuración del menú…"
+      :pending="pending"
+      :error="error"
+      :has-data="!!data"
+      @retry="refresh"
+    />
     <p v-if="base">
       Día del menú: {{ base.business_date.split('-').reverse().join('/') }} ·
       {{ base.menu ? `Versión ${base.menu.version}` : 'Sin configurar' }}
@@ -208,11 +212,38 @@ async function save() {
       {{ message }}
     </p>
     <div v-if="base" class="cart-actions">
-      <p>Selecciona platos de carta. La configuración no cambia sus precios ni su visibilidad.</p>
+      <p>
+        Los platos fuera de carta pueden formar parte del menú sin volver a publicarse en carta.
+      </p>
       <button type="button" :disabled="busy || !data || !!error || pending" @click="loadCurrent">
         Cargar configuración actual
       </button>
     </div>
+    <section
+      v-if="createdProducts.length"
+      class="notice menu-created"
+      aria-label="Platos creados"
+      role="status"
+    >
+      <p>Estos platos ya se han creado en carta y seguirán existiendo aunque no guardes el menú:</p>
+      <ul>
+        <li v-for="product in createdProducts" :key="product.id">{{ product.name }}</li>
+      </ul>
+      <p>Selecciona expresamente los que quieras incluir en el menú.</p>
+    </section>
+    <div v-if="base" class="cart-actions">
+      <fieldset class="menu-source" :disabled="busy">
+        <legend>Origen de los candidatos</legend>
+        <label><input v-model="source" type="radio" value="active" /> De carta</label>
+        <label><input v-model="source" type="radio" value="inactive" /> Fuera de carta</label>
+      </fieldset>
+      <RouterLink v-if="!busy" class="button" :to="{ name: 'menu-product-new' }"
+        >Nuevo plato</RouterLink
+      >
+    </div>
+    <p v-if="base" class="hint">
+      Los platos seleccionados de ambos orígenes siguen visibles al cambiar el filtro.
+    </p>
     <form v-if="base" @submit.prevent="save">
       <div class="menu-groups">
         <fieldset
@@ -229,7 +260,8 @@ async function save() {
             {{ fields[course] }}
           </p>
           <p v-if="!choices(course).length && !pending">
-            No hay platos de carta disponibles en este grupo.
+            No hay platos {{ source === 'active' ? 'de carta' : 'fuera de carta' }} disponibles en
+            este grupo.
           </p>
           <label v-for="product in choices(course)" :key="product.id" class="menu-choice">
             <input
@@ -237,21 +269,20 @@ async function save() {
               :checked="draft[course].some((p) => p.id === product.id)"
               :disabled="
                 !draft[course].some((p) => p.id === product.id) &&
-                (!product.is_active || draft[course].length >= courseSizes[course])
+                draft[course].length >= courseSizes[course]
               "
               @change="toggle(course, product)"
             />
             <span
               ><strong>{{ product.name }}</strong
-              ><span v-if="!product.is_active" class="field-error">
-                · Fuera de carta: retíralo para guardar</span
+              ><span class="hint"> · {{ product.is_active ? 'De carta' : 'Fuera de carta' }}</span
               ><span class="menu-description">{{ product.description }}</span></span
             >
           </label>
         </fieldset>
       </div>
       <p v-if="!complete" class="hint">
-        Selecciona exactamente 3 entrantes, 3 principales y 2 postres de carta.
+        Selecciona exactamente 3 entrantes, 3 principales y 2 postres.
       </p>
       <div class="admin-form-actions menu-save">
         <button :disabled="!canSave">{{ busy ? 'Guardando…' : 'Guardar menú de hoy' }}</button>
@@ -261,6 +292,31 @@ async function save() {
   <p v-else>No tienes permiso para configurar el menú.</p>
 </template>
 <style scoped>
+.menu-source {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 20px;
+}
+.menu-source label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.menu-source input {
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  accent-color: var(--green);
+}
+.menu-created {
+  margin-top: 24px;
+  padding: 20px;
+  overflow-wrap: anywhere;
+}
+.menu-created p {
+  margin: 8px 0;
+  font-size: 1rem;
+}
 .menu-groups {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));

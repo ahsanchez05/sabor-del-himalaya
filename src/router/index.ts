@@ -54,6 +54,12 @@ const router = createRouter({
       meta: { requiresOwner: true },
     },
     {
+      path: '/restaurante/menu/nuevo',
+      name: 'menu-product-new',
+      component: () => import('@/views/ProductFormView.vue'),
+      meta: { requiresOwner: true },
+    },
+    {
       path: '/restaurante/carta',
       name: 'catalog-admin',
       component: () => import('@/views/CatalogAdminView.vue'),
@@ -119,6 +125,7 @@ router.afterEach((to) => {
     'daily-menu-admin': 'Configurar menú',
     'restaurant-orders': 'Pedidos del restaurante',
     'product-new': 'Alta de producto',
+    'menu-product-new': 'Nuevo plato para el menú',
     'product-edit': 'Edición de producto',
     forbidden: 'Acceso no permitido',
     cart: 'Carrito',
