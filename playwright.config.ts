@@ -2,13 +2,13 @@ import { defineConfig } from '@playwright/test'
 
 // PS del registro contra Supabase local desechable. Ejecutar mediante test:e2e.
 export default defineConfig({
-  testDir: './e2e',
-  testMatch: 'registro.spec.ts',
+  testDir: './test',
+  testMatch: 'sistema.spec.ts',
   workers: 1,
   timeout: 45000,
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 1 : 0,
-  reporter: 'list',
+  reporter: [['list'], ['json', { outputFile: 'test-results/ejecuciones.json' }]],
   use: { baseURL: 'http://localhost:3100', headless: true, trace: 'off' },
   projects: [
     { name: 'desktop', use: { browserName: 'chromium', viewport: { width: 1440, height: 1000 } } },
