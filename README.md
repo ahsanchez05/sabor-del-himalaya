@@ -19,66 +19,51 @@ Carta pública, pedidos de clientes y gestión del restaurante.
 
 ## Qué incluye
 
-| Para quién            | Funcionalidades                                                                                                      |
-| --------------------- | -------------------------------------------------------------------------------------------------------------------- |
-| Visitante             | Consultar categorías, productos, precios y fotos de la carta.                                                        |
-| Cliente               | Registrarse, activar la cuenta por correo, acceder con usuario, preparar el carrito, confirmar y seguir sus pedidos. |
-| Dueño (`owner`)       | Crear productos, editar descripción, precio y foto opcional, retirar productos y gestionar pedidos.                  |
-| Personal (`operator`) | Consultar pedidos y avanzar su estado, sin editar la carta.                                                          |
+El proyecto reúne los sprints 1 y 2:
 
-Los clientes pueden **modificar o cancelar un pedido durante los primeros 10 minutos** desde su confirmación. Al cumplirse el plazo, el restaurante puede iniciar la preparación. Los estados avanzan de **Recibido → En preparación → Entregado**; la cancelación es terminal.
+- Carta pública y menú del día: entrante, principal, postre y bebida por **15 €**.
+- Registro con activación por correo y acceso con usuario.
+- Pedidos de carta, menús o ambos, con seguimiento y modificación o cancelación antes de 10 minutos.
+- Gestión de carta, configuración del menú y facturación diaria para el dueño (`owner`).
+- Consulta y cambio de estado de pedidos para el personal (`operator`).
 
-**Alcance actual: primer ciclo (C1 / Sprint 1).** El menú diario y la facturación quedan para C2. La combinación de carta con menús de US-15 sigue pendiente. No se incluyen pagos, seguimiento de repartidores ni gestión de stock.
+No incluye pagos, facturas fiscales, reparto ni gestión de stock.
 
 ## Desarrollo local
 
-El frontend se ejecuta con Vite en **[localhost:3000](http://localhost:3000)** y se conecta al proyecto Supabase indicado en `.env.local`. La URL configurada determina si utiliza un backend local o el proyecto alojado en Supabase.
-
-### Puesta en marcha
-
-Con **Node.js `^22.18.0` o `>=24.12.0`** y pnpm, desde la raíz del repositorio:
+Necesitas **Node.js `^22.18.0` o `>=24.12.0`** y **pnpm**.
 
 ```sh
 pnpm install
 ```
 
-La conexión se configura en `.env.local`, en la raíz:
+Crea un archivo `.env.local` en la raíz con la conexión a tu backend Supabase:
 
 ```dotenv
 VITE_SUPABASE_URL=https://TU_PROYECTO.supabase.co
 VITE_SUPABASE_PUBLISHABLE_KEY=TU_CLAVE_PUBLICABLE
 ```
 
-`.env.local` está ignorado por Git. Las variables `VITE_*` se incorporan al navegador: usa únicamente la clave publicable o la clave `anon` heredada. Las claves secretas y `service_role` pertenecen al servidor.
-
-Para arrancar:
+Usa solo claves públicas en el frontend. El backend debe tener aplicadas las migraciones de `supabase/migrations/` y configurados Auth, Storage y la función `login-username`.
 
 ```sh
 pnpm dev
 ```
 
-Reinicia Vite si cambias las variables de entorno.
-
-### Servicios del backend
-
-Supabase concentra la autenticación, los datos y las imágenes. El frontend utiliza estos servicios tanto en desarrollo como en producción:
-
-- **Auth:** confirmación de correo habilitada, origen y redirecciones acordes al frontend, y enlace de activación a `/auth/callback`. Se incluye una [plantilla de correo](supabase/templates/confirmation.html).
-- **Login:** `ALLOWED_ORIGINS` de la Edge Function debe permitir el origen del frontend (declarada en Supabase).
-- **Fotos:** bucket público `product-images`, con límite de 5 MiB y formatos JPEG, PNG y WebP.
-- **Cuentas internas:** roles `owner` y `operator` asignados por un responsable autorizado; el registro público no concede estos permisos.
-
-La [configuración del backend local](supabase/config.toml) está en `supabase/`. Auth usa actualmente `http://127.0.0.1:3000`, mientras que Vite se abre normalmente en `http://localhost:3000`. El origen, las redirecciones y CORS deben coincidir con la dirección utilizada para que funcionen activación y acceso.
+La aplicación estará en **http://localhost:3000**. Reinicia Vite si cambias las variables de entorno.
 
 ## Comandos
 
-| Comando                                 | Para qué sirve                                                    |
-| --------------------------------------- | ----------------------------------------------------------------- |
-| `pnpm dev`                              | Desarrollo con recarga automática en el puerto 3000.              |
-| `pnpm type-check`                       | Comprobación de tipos de TypeScript y Vue.                        |
-| `pnpm lint`                             | Análisis con Oxlint y ESLint; **aplica correcciones**.            |
-| `pnpm build`                            | Comprobación de tipos y compilación para GitHub Pages en `dist/`. |
-| `pnpm preview`                          | Vista previa local de la compilación en `/sabor-del-himalaya/`.   |
+| Comando           | Uso                                            |
+| ----------------- | ---------------------------------------------- |
+| `pnpm dev`        | Arrancar el frontend local.                    |
+| `pnpm type-check` | Comprobar tipos.                               |
+| `pnpm test:unit`  | Ejecutar las pruebas unitarias.                |
+| `pnpm test:e2e`   | Ejecutar las pruebas de sistema e integración. |
+| `pnpm build`      | Comprobar tipos y generar `dist/`.             |
+| `pnpm preview`    | Previsualizar la compilación.                  |
+| `pnpm lint`       | Analizar y corregir el código.                 |
+| `pnpm format`     | Aplicar formato a `src/`.                      |
 
 ## Cómo está organizado
 
@@ -87,54 +72,51 @@ sabor-del-himalaya/
 ├── src/
 │   ├── assets/                Imágenes, fuentes y estilos globales
 │   ├── views/                 Pantallas de la aplicación
-│   ├── components/            Controles y componentes compartidos
-│   ├── features/              lógica de negocio: auth, catalog, cart, orders y restaurant
-│   ├── stores/                Estado de sesión y carrito con Pinia
+│   ├── components/            Componentes compartidos
+│   ├── features/              Servicios y lógica de negocio
+│   ├── stores/                Sesión, carrito y borrador del menú
 │   ├── composables/           Lógica reactiva compartida
-│   ├── router/                Rutas y guards de navegación
-│   ├── lib/                   Cliente y configuración de Supabase
-│   ├── App.vue                Componente raíz de la aplicación
-│   └── main.ts                Punto de entrada y arranque de Vite
-└── supabase/
-    ├── migrations/            Esquema, permisos y funciones de base de datos
-    ├── functions/             Adaptador de acceso login-username
-    ├── config.toml            Configuración de Supabase local
-    ├── seed.sql               Datos de prueba para desarrollo
-    └── templates/             Plantilla de activación por correo
+│   ├── router/                Rutas y navegación
+│   ├── lib/                   Cliente de Supabase
+│   ├── App.vue                Componente raíz
+│   └── main.ts                Punto de entrada
+├── supabase/
+│   ├── migrations/            Esquema, permisos y funciones de base de datos
+│   ├── functions/             Adaptador de acceso login-username
+│   ├── templates/             Correo de activación
+│   ├── config.toml            Configuración local
+│   └── seed.sql               Datos de desarrollo
+├── test/
+│   ├── sprint-1/              Tests y registro_ejecuciones/ del Sprint 1
+│   ├── sprint-2/              Tests y registro_ejecuciones/ del Sprint 2
+│   └── support/               Utilidades compartidas de pruebas
+└── e2e/
+    └── run-local.mjs          Preparación del backend desechable para pruebas
 ```
 
-El frontend utiliza Vue Router para la navegación y Pinia para sesión y carrito. Supabase aporta Auth, PostgreSQL, Storage y la Data API. Las operaciones de pedidos pasan por **RPC atómicas**: el servidor comprueba identidad, propiedad, precios, versión y plazo. La confirmación utiliza una clave de idempotencia para evitar pedidos duplicados por reintentos.
-
-Los permisos se aplican en servidor mediante grants, RLS y comprobaciones en las RPC. Los guards del router organizan el acceso a las pantallas; la autorización efectiva reside en Supabase.
-
+Supabase gestiona autenticación, datos e imágenes. Los permisos, precios y reglas de pedidos se validan en servidor mediante RLS y RPC atómicas.
 
 ## Producción
 
-El frontend se publica en **GitHub Pages** y se conecta al backend alojado en **Supabase**. El código estático se sirve bajo `/sabor-del-himalaya/`, con rutas hash como:
+El frontend se publica en [GitHub Pages](https://ahsanchez05.github.io/sabor-del-himalaya/) mediante el [workflow de despliegue](.github/workflows/deploy.yml) al hacer push a `deploy`. El flujo ejecuta las pruebas y compila antes de publicar.
 
-`https://ahsanchez05.github.io/sabor-del-himalaya/#/login`
-
-### Despliegue desde `deploy`
-
-El [workflow](.github/workflows/deploy.yml) se activa al hacer **push a la rama `deploy`**. También admite ejecución manual desde GitHub Actions seleccionando esa rama; el job de publicación está limitado a `deploy`.
-
-El flujo instala dependencias, ejecuta los 24 PU y los 18 PS en escritorio y móvil, comprueba tipos, compila y publica `dist/` en GitHub Pages. Instala Chromium y sus dependencias de sistema antes de los PS; el runner de pruebas arranca Supabase local desechable mediante Docker en el ejecutor Ubuntu. Si falla una prueba, no se compila ni se despliega. Las pruebas no requieren credenciales del Supabase remoto. Utiliza Node 24 y pnpm 12.15.0.
-
-### Configuración del entorno
-
-GitHub Pages utiliza **GitHub Actions** como fuente de despliegue. La compilación toma estas variables del repositorio:
-
-- `VITE_SUPABASE_URL`
-- `VITE_SUPABASE_PUBLISHABLE_KEY`
-
-Se incorporan al frontend durante la compilación; tras cambiarlas hay que volver a desplegar. Supabase debe permitir el origen publicado en Auth y en `ALLOWED_ORIGINS`, con un enlace de activación compatible con `/sabor-del-himalaya/#/auth/callback`.
-
-El workflow publica el frontend. Los cambios de base de datos, la Edge Function y la configuración de Auth y Storage se gestionan por separado en Supabase.
+La compilación utiliza las variables `VITE_SUPABASE_URL` y `VITE_SUPABASE_PUBLISHABLE_KEY` del repositorio. Las migraciones y la configuración de Supabase se gestionan por separado.
 
 ## Pruebas versionadas
 
-La suite reproduce exclusivamente los 42 casos de `test/registro_ejecuciones/`: 24 PU (`pnpm test:unit`) y 18 PS (`pnpm test:e2e`, repetidos en escritorio y móvil). Los PU usan dobles de servicios; los PS arrancan un Supabase y correo locales. Docker Desktop debe estar activo. No se incluyen los casos adicionales del plan histórico de diseño.
+| Sprint   | Unitarias | Sistema e integración                  |
+| -------- | --------- | -------------------------------------- |
+| Sprint 1 | 24 PU     | 18 PS                                  |
+| Sprint 2 | 9 PU      | 8 PS y 9 comprobaciones de integración |
 
-Los casos están en `test/registro.spec.ts` (PU) y `e2e/registro.spec.ts` (PS); cada título identifica su registro original. Los resultados manuales originales se conservan sin cambios. La evidencia automatizada está en [test/evidencias/2026-11-11.md](test/evidencias/2026-11-11.md).
+Los tests y sus registros Markdown están separados por sprint dentro de `test/`. Se conservan los fallos y las repeticiones.
 
-Para ejecutar: `pnpm install --frozen-lockfile`, `pnpm test:unit` y `pnpm test:e2e`. Los PS requieren Docker Desktop y Chromium (`pnpm exec playwright install chromium`). El runner crea un Supabase desechable en puertos 554xx, copia las migraciones y elimina sus contenedores al finalizar; no resetea la BD de desarrollo. Las fixtures administrativas solo preparan identidades y fechas de pedidos en ese entorno. Las operaciones probadas utilizan Auth/RPC reales. Los PU con dobles comprueban contratos de frontend, no la persistencia ni la entrega de correo. No se declara cobertura de los casos adicionales de seguridad, idempotencia, atomicidad o concurrencia del diseño.
+Las unitarias usan Supabase simulado. Las pruebas de sistema e integración se ejecutan en escritorio y móvil con un backend local desechable; requieren **Docker Desktop** y Chromium:
+
+```sh
+pnpm exec playwright install chromium
+pnpm test:unit
+pnpm test:e2e
+```
+
+El entorno de pruebas no utiliza ni resetea el Supabase remoto. Superar estas pruebas no sustituye la aceptación formal del proyecto.
