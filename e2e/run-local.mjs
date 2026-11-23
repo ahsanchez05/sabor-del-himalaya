@@ -38,7 +38,7 @@ try {
     )
   started = true
   console.log('Preparando Supabase desechable en puertos 554xx…')
-  run(['start'])
+  run(['start', '-x', 'logflare,vector'])
   const status = JSON.parse(run(['status', '-o', 'json']))
   const env = {
     ...process.env,
@@ -93,6 +93,18 @@ try {
     child.on('exit', (code) => resolve(code ?? 1))
   })
 } catch (error) {
+  if (error?.stderr) {
+    const diagnostic = String(error.stderr)
+      .split('\n')
+      .filter(
+        (line) =>
+          /error|failed|unhealthy|timeout|denied|not running/i.test(line) &&
+          !/key|token|secret|password|authorization|eyJ/i.test(line),
+      )
+      .slice(-12)
+      .join('\n')
+    console.error(diagnostic)
+  }
   // Los errores de CLI pueden contener credenciales: no volcar stdout/stderr.
   console.error(
     error instanceof Error && !('stderr' in error)

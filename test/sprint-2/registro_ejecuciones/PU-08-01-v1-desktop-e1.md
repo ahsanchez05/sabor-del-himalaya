@@ -1,0 +1,12 @@
+# Registro de ejecución PU-08-01-v1-desktop-e1
+
+- **Sprint / versión:** Sprint 2 / v1
+- **Historia / criterio / prueba:** US-08 / CA08.1 / PU-08-01
+- **Fecha / ejecutor:** 23/11/2026 / Alejandro
+- **Entorno probado:** Vite local + Supabase local en Docker + Chromium (escritorio)
+- **Datos iniciales:** Plato existente inactivo o fuera de carta
+- **Pasos:** Buscar el plato en el histórico y añadirlo al menú
+- **Esperado:** El plato histórico puede asignarse como opción del menú
+- **Obtenido:** Histórico asignable sin reactivar.
+- **Resultado:** Superada
+- **Defecto:** 
