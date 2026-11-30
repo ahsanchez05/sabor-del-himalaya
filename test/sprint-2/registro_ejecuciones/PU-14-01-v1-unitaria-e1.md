@@ -1,6 +1,6 @@
 # Registro de ejecución PU-14-01-v1-unitaria-e1
 
-- **Sprint / versión:** Sprint 2 / v1
+- **Sprint / versión:** Sprint 2 / v2
 - **Historia / criterio / prueba:** US-14 / CA14.1 / PU-14-01
 - **Fecha / ejecutor:** 23/11/2026 / Mario
 - **Entorno probado:** Vitest local + Supabase simulado (prueba unitaria)

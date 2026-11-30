@@ -1,6 +1,6 @@
 # Registro de ejecución PS-08-01-v1-desktop-e2
 
-- **Sprint / versión:** Sprint 2 / v1
+- **Sprint / versión:** Sprint 2 / v2
 - **Historia / criterio / prueba:** US-08 / CA08.1 / PS-08-01
 - **Fecha / ejecutor:** 23/11/2026 / Pablo
 - **Entorno probado:** Vite local + Supabase local en Docker + Chromium (escritorio)

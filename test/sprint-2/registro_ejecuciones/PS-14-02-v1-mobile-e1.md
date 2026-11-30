@@ -1,6 +1,6 @@
 # Registro de ejecución PS-14-02-v1-mobile-e1
 
-- **Sprint / versión:** Sprint 2 / v1
+- **Sprint / versión:** Sprint 2 / v2
 - **Historia / criterio / prueba:** US-14 / CA14.1 / PS-14-02
 - **Fecha / ejecutor:** 23/11/2026 / Pablo
 - **Entorno probado:** Vite local + Supabase local en Docker + Chromium (móvil)
