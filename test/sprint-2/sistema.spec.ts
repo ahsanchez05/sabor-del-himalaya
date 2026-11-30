@@ -241,3 +241,35 @@ test('PS-20-01 facturación coincide con pedidos de hoy', async ({ page }) => {
     new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR' }).format(f.expected / 100),
   )
 })
+test('PU-15-03 combina menú y carta en el presupuesto real', async () => {
+  const f = await configured(),
+    customer = await account(),
+    dish = await product(f.owner)
+  const extra = { kind: 'product', product_id: dish.id, quantity: 2 }
+  const quote = (items: unknown[]) => rpc(customer, 'quote_order_v2', { items })
+  expect((await quote([input(f)])).total_cents).toBe(1500)
+  expect((await quote([extra])).total_cents).toBe(2 * 1250)
+  const mixed = await quote([input(f), extra])
+  expect(mixed.lines.map((l: { kind: string }) => l.kind).sort()).toEqual(['menu', 'product'])
+  expect(mixed.total_cents).toBe(1500 + 2 * 1250)
+})
+test('PS-15-02 menú del día y platos de la carta en el mismo carrito', async ({ page }) => {
+  const f = await configured(),
+    dish = await product(f.owner)
+  await login(page, await account())
+  await page.goto(`/platos/${dish.id}`)
+  await page.getByRole('spinbutton').fill('2')
+  await page.getByRole('button', { name: 'Añadir al carrito', exact: true }).click()
+  await expect(page.getByText('Producto añadido al carrito.', { exact: true })).toBeVisible()
+  await page.getByRole('navigation').getByRole('link', { name: 'Menú del día', exact: true }).click()
+  for (const name of [f.names[0], f.names[3], f.names[6], f.drinks[0].name])
+    await page.getByRole('radio', { name, exact: true }).check()
+  await page.getByRole('button', { name: 'Añadir menú al carrito', exact: true }).click()
+  await expect(page.getByText('Menú añadido al carrito.', { exact: true })).toBeVisible()
+  await page.getByRole('link', { name: 'Ver carrito', exact: true }).click()
+  const rows = page.locator('.cart-row')
+  await expect(rows).toHaveCount(2)
+  await expect(rows.filter({ hasText: 'Menú del día' })).toContainText('15,00')
+  await expect(rows.filter({ hasText: dish.name })).toContainText('25,00')
+  await expect(page.locator('.cart-total')).toContainText('40,00')
+})

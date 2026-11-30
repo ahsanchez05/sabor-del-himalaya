@@ -104,10 +104,10 @@ La compilación utiliza las variables `VITE_SUPABASE_URL` y `VITE_SUPABASE_PUBLI
 
 ## Pruebas versionadas
 
-| Sprint   | Unitarias | Sistema e integración                  |
-| -------- | --------- | -------------------------------------- |
-| Sprint 1 | 24 PU     | 18 PS                                  |
-| Sprint 2 | 9 PU      | 8 PS y 9 comprobaciones de integración |
+| Sprint   | Unitarias | Sistema e integración                   |
+| -------- | --------- | --------------------------------------- |
+| Sprint 1 | 24 PU     | 18 PS                                   |
+| Sprint 2 | 10 PU     | 9 PS y 10 comprobaciones de integración |
 
 Los tests y sus registros Markdown están separados por sprint dentro de `test/`. Se conservan los fallos y las repeticiones.
 

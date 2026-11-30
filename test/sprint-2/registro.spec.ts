@@ -3,7 +3,8 @@ import { getDailyRevenue } from '@/features/revenue/service'
 import { beforeEach, expect, test, vi } from 'vitest'
 import { getTodayMenu } from '@/features/menu/public-service'
 import { loadMenuConfiguration, saveDailyMenu } from '@/features/menu/service'
-import { componentCourses, validMenuLine } from '@/features/orders/mixed'
+import { componentCourses, validMenuLine, type MixedInput } from '@/features/orders/mixed'
+import { quoteMixedOrder } from '@/features/cart/mixed-service'
 
 const mocks = vi.hoisted(() => ({ rpc: vi.fn() }))
 vi.mock('@/lib/supabase', () => ({ getSupabase: () => mocks }))
@@ -151,4 +152,34 @@ test('PU-20-01 interpreta el agregado del día y rechaza uno incoherente', async
   expect(mocks.rpc).toHaveBeenCalledWith('get_daily_revenue')
   reply({ ...revenue, average_cents: 2000 })
   await expect(getDailyRevenue(signal())).rejects.toThrow()
+})
+
+test('PU-15-03 combina menú del día y platos de la carta en el presupuesto', async () => {
+  const items: MixedInput[] = [
+    { kind: 'menu', menu_id: menu.id, menu_version: 1, selection, quantity: 1 },
+    { kind: 'product', product_id: id(40), quantity: 2 },
+  ]
+  const dish = {
+    kind: 'product',
+    product_id: id(40),
+    product_name_snapshot: 'Momo',
+    category_name_snapshot: 'Entrantes',
+    unit_price_cents: 1250,
+    quantity: 2,
+    subtotal_cents: 2500,
+  }
+  const quote = {
+    lines: [{ ...line, quantity: 1, subtotal_cents: 1500 }, dish],
+    total_cents: 4000,
+    customer_name_snapshot: 'Cliente',
+    delivery_address_snapshot: 'Calle de prueba 1',
+    quote_fingerprint: 'a'.repeat(64),
+  }
+  reply(quote)
+  const result = await quoteMixedOrder(items, signal())
+  expect(mocks.rpc).toHaveBeenCalledWith('quote_order_v2', { items })
+  expect(result.lines.map((l) => l.kind)).toEqual(['menu', 'product'])
+  expect(result.total_cents).toBe(1500 + 2 * 1250)
+  reply({ ...quote, total_cents: 3999 })
+  await expect(quoteMixedOrder(items, signal())).rejects.toThrow()
 })
