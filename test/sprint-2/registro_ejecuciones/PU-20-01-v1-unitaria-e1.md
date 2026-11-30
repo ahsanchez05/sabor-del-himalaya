@@ -2,7 +2,7 @@
 
 - **Sprint / versión:** Sprint 2 / v1
 - **Historia / criterio / prueba:** US-20 / CA20.1 / PU-20-01
-- **Fecha / ejecutor:** 23/11/2026 / Alejandro
+- **Fecha / ejecutor:** 23/11/2026 / Pedro
 - **Entorno probado:** Vitest local + Supabase simulado (prueba unitaria)
 - **Datos iniciales:** Pedidos confirmados de hoy y de otros días con importes conocidos
 - **Pasos:** Calcular la facturación diaria

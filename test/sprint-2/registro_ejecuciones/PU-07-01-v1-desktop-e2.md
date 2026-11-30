@@ -2,7 +2,7 @@
 
 - **Sprint / versión:** Sprint 2 / v1
 - **Historia / criterio / prueba:** US-07 / CA07.1 / PU-07-01
-- **Fecha / ejecutor:** 23/11/2026 / Alejandro
+- **Fecha / ejecutor:** 23/11/2026 / David
 - **Entorno probado:** Vite local + Supabase local en Docker + Chromium (escritorio)
 - **Datos iniciales:** Carta con categorías y suficientes platos activos
 - **Pasos:** Filtrar por categoría y asignar opciones del menú

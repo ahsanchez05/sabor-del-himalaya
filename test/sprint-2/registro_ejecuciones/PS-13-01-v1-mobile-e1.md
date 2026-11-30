@@ -2,7 +2,7 @@
 
 - **Sprint / versión:** Sprint 2 / v1
 - **Historia / criterio / prueba:** US-13 / CA13.1 / PS-13-01
-- **Fecha / ejecutor:** 23/11/2026 / Alejandro
+- **Fecha / ejecutor:** 23/11/2026 / David
 - **Entorno probado:** Vite local + Supabase local en Docker + Chromium (móvil)
 - **Datos iniciales:** Menú de hoy configurado; bebidas activas
 - **Pasos:** Abrir menú diario y revisar los grupos y bebidas

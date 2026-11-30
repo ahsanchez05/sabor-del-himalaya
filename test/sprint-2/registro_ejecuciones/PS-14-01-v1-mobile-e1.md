@@ -2,7 +2,7 @@
 
 - **Sprint / versión:** Sprint 2 / v1
 - **Historia / criterio / prueba:** US-14 / CA14.1, CA14.2 / PS-14-01
-- **Fecha / ejecutor:** 23/11/2026 / Alejandro
+- **Fecha / ejecutor:** 23/11/2026 / Pablo
 - **Entorno probado:** Vite local + Supabase local en Docker + Chromium (móvil)
 - **Datos iniciales:** Cliente registrado; menú de hoy configurado
 - **Pasos:** Seleccionar un elemento de cada grupo y una bebida; añadir al pedido; revisar el importe

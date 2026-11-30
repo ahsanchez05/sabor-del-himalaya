@@ -2,7 +2,7 @@
 
 - **Sprint / versión:** Sprint 2 / v1
 - **Historia / criterio / prueba:** US-08 / CA08.1 / PS-08-01
-- **Fecha / ejecutor:** 23/11/2026 / Alejandro
+- **Fecha / ejecutor:** 23/11/2026 / Pablo
 - **Entorno probado:** Vite local + Supabase local en Docker + Chromium (móvil)
 - **Datos iniciales:** Dueño autenticado; plato almacenado fuera de carta
 - **Pasos:** Buscar el plato en el histórico y añadirlo a una opción del menú

@@ -2,7 +2,7 @@
 
 - **Sprint / versión:** Sprint 2 / v1
 - **Historia / criterio / prueba:** US-09 / CA09.1 / PS-09-01
-- **Fecha / ejecutor:** 23/11/2026 / Alejandro
+- **Fecha / ejecutor:** 23/11/2026 / Mario
 - **Entorno probado:** Vite local + Supabase local en Docker + Chromium (móvil)
 - **Datos iniciales:** Dueño autenticado; datos de plato inédito válidos
 - **Pasos:** Crear un plato nuevo desde la pantalla del menú; comprobar que queda guardado
