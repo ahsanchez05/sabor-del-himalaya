@@ -1,5 +1,130 @@
 # 🏔️ Sabor del Himalaya
 
+**From menu to kitchen, in one app.**
+
+A web ordering portal for the Sabor del Himalaya restaurant.
+Browse the menu, place orders, and manage restaurant operations.
+
+<p>
+  <img src="https://img.shields.io/badge/Vue_3-35495E?style=flat-square&amp;logo=vuedotjs&amp;logoColor=4FC08D" alt="Vue 3" />
+  <img src="https://img.shields.io/badge/TypeScript-3178C6?style=flat-square&amp;logo=typescript&amp;logoColor=white" alt="TypeScript" />
+  <img src="https://img.shields.io/badge/Vite-646CFF?style=flat-square&amp;logo=vite&amp;logoColor=white" alt="Vite" />
+  <img src="https://img.shields.io/badge/Pinia-F7D336?style=flat-square&amp;logoColor=black" alt="Pinia" />
+  <img src="https://img.shields.io/badge/Supabase-3ECF8E?style=flat-square&amp;logo=supabase&amp;logoColor=white" alt="Supabase" />
+</p>
+
+[Open the app on GitHub Pages](https://ahsanchez05.github.io/sabor-del-himalaya/) · [Local development](#local-development) · [Commands](#commands) · [Documentation](docs/) · [Production](#production)
+
+---
+
+## What's included
+
+The project covers Sprints 1 and 2.
+
+- Public à la carte menu and daily set menu with a starter, main course, dessert, and drink for **€15**.
+- Account registration with email activation and username sign-in.
+- À la carte orders, set menu orders, or a mix of both, with order tracking and the option to edit or cancel within 10 minutes.
+- À la carte menu management, daily set menu configuration, and daily sales totals for the owner (`owner`).
+- Order viewing and status updates for restaurant staff (`operator`).
+
+Payments, tax invoices, delivery, and inventory management are outside the project scope.
+
+## Local development
+
+You need **Node.js `^22.18.0` or `>=24.12.0`** and **pnpm**.
+
+```sh
+pnpm install
+```
+
+Create a `.env.local` file in the project root with your Supabase connection settings.
+
+```dotenv
+VITE_SUPABASE_URL=https://YOUR_PROJECT.supabase.co
+VITE_SUPABASE_PUBLISHABLE_KEY=YOUR_PUBLISHABLE_KEY
+```
+
+Use only public keys in the frontend. Apply the migrations in `supabase/migrations/` to your backend and configure Auth, Storage, and the `login-username` function.
+
+```sh
+pnpm dev
+```
+
+The app will be available at **http://localhost:3000**. Restart Vite if you change the environment variables.
+
+## Commands
+
+| Command           | Purpose                           |
+| ----------------- | --------------------------------- |
+| `pnpm dev`        | Start the local frontend.         |
+| `pnpm type-check` | Check types.                      |
+| `pnpm test:unit`  | Run unit tests.                   |
+| `pnpm test:e2e`   | Run system and integration tests. |
+| `pnpm build`      | Check types and generate `dist/`. |
+| `pnpm preview`    | Preview the build.                |
+| `pnpm lint`       | Lint the code and apply fixes.     |
+| `pnpm format`     | Format `src/`.                   |
+
+## Project structure
+
+```text
+sabor-del-himalaya/
+├── src/
+│   ├── assets/                Images, fonts, and global styles
+│   ├── views/                 Application screens
+│   ├── components/            Shared components
+│   ├── features/              Services and business logic
+│   ├── stores/                Session, cart, and set menu draft
+│   ├── composables/           Shared reactive logic
+│   ├── router/                Routes and navigation
+│   ├── lib/                   Supabase client
+│   ├── App.vue                Root component
+│   └── main.ts                Entry point
+├── supabase/
+│   ├── migrations/            Database schema, permissions, and functions
+│   ├── functions/             login-username sign-in adapter
+│   ├── templates/             Account activation email
+│   ├── config.toml            Local configuration
+│   └── seed.sql               Development data
+├── test/
+│   ├── sprint-1/              Sprint 1 tests and registro_ejecuciones/ logs
+│   ├── sprint-2/              Sprint 2 tests and registro_ejecuciones/ logs
+│   └── support/               Shared test utilities
+└── e2e/
+    └── run-local.mjs          Disposable test backend setup
+```
+
+Supabase handles authentication, data, and images. The server enforces permissions, prices, and order rules through row-level security (RLS) and atomic RPCs.
+
+## Production
+
+A push to `deploy` triggers the [deployment workflow](.github/workflows/deploy.yml), which runs the tests and builds the frontend before publishing it to [GitHub Pages](https://ahsanchez05.github.io/sabor-del-himalaya/).
+
+The build uses the repository variables `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY`. Supabase migrations and configuration are managed separately.
+
+## Tests under version control
+
+| Sprint   | Unit tests | System and integration tests              |
+| -------- | ---------- | ----------------------------------------- |
+| Sprint 1 | 24         | 18 system tests                           |
+| Sprint 2 | 10         | 9 system tests and 10 integration checks  |
+
+Tests and their Markdown logs are organized by sprint under `test/`. The logs retain failed runs and reruns.
+
+Unit tests use a mock Supabase backend. System and integration tests run on desktop and mobile with a disposable local backend. They require **Docker Desktop** and Chromium.
+
+```sh
+pnpm exec playwright install chromium
+pnpm test:unit
+pnpm test:e2e
+```
+
+The test environment runs independently of the remote Supabase project. Formal project acceptance remains a separate step.
+
+---
+
+# 🏔️ Sabor del Himalaya
+
 **De la carta a la cocina, en una sola aplicación.**
 
 Portal web de pedidos para el restaurante Sabor del Himalaya.
@@ -13,7 +138,7 @@ Carta pública, pedidos de clientes y gestión del restaurante.
   <img src="https://img.shields.io/badge/Supabase-3ECF8E?style=flat-square&amp;logo=supabase&amp;logoColor=white" alt="Supabase" />
 </p>
 
-[Desarrollo local](#desarrollo-local) · [Comandos](#comandos) · [Documentación](#documentación) · [Producción](#producción)
+[Abrir la aplicación en GitHub Pages](https://ahsanchez05.github.io/sabor-del-himalaya/) · [Desarrollo local](#desarrollo-local) · [Comandos](#comandos) · [Documentación](#documentación) · [Producción](#producción)
 
 ---
 
